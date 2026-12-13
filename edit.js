@@ -296,9 +296,47 @@
   function outRatio() { return outW() / outHpx(); }
   function srcAspect() { return E.srcW / E.srcH; }
 
+  // The main crop's band on a portrait frame, as on the PC (editor.js): 1080
+  // wide, 607.5 tall at 100%, stopping where it fills the frame. The MAIN box
+  // takes the band's shape so it shows exactly what lands in the frame.
+  const MAIN_BAND = 1080 * 9 / 16;
+  function mainScaleMax() { return Math.min(3, E.outH / MAIN_BAND); }
+  function mainRatio() { return 1080 / (MAIN_BAND * E.mainScale); }
+
+  // Keep the MAIN box's height and center, re-derive its width.
+  function refitMainBox() {
+    const b = E.crops.facecamMain;
+    if (!b) return;
+    const r = mainRatio();
+    const a = srcAspect();
+    const cx = b.x + b.w / 2;
+    const cy = b.y + b.h / 2;
+    b.w = b.h * r / a;
+    if (b.w > 1) { b.w = 1; b.h = a / r; }
+    b.x = clamp(cx - b.w / 2, 0, 1 - b.w);
+    b.y = clamp(cy - b.h / 2, 0, 1 - b.h);
+  }
+
+  // An older 16:9 look zoomed past the frame: shrink the box to what was seen.
+  function conformMainBox() {
+    const b = E.crops.facecamMain;
+    if (!b) return;
+    const r = b.w * srcAspect() / b.h;
+    const w = 1080 * Math.max(1, E.mainScale * r * 9 / 16);
+    const h = w / r;
+    const fx = 1080 / w;
+    const fy = Math.min(1, E.outH / h);
+    E.mainScale = clamp(Math.min(h, E.outH) / MAIN_BAND, 1, mainScaleMax());
+    b.x += b.w * (1 - fx) / 2;
+    b.y += b.h * (1 - fy) / 2;
+    b.w *= fx;
+    b.h *= fy;
+  }
+
   function roleRatio(role) {
     switch (role) {
-      case "landscape": case "facecamMain": return 16 / 9;
+      case "landscape": return 16 / 9;
+      case "facecamMain": return mainRatio();
       case "stackTop": return 1080 / (1920 * E.divider);
       case "stackBottom": return 1080 / (1920 * (1 - E.divider));
       case "facecamFace": return 1;
@@ -435,6 +473,7 @@
     for (const b of $$("#ve-layouts button")) b.setAttribute("aria-pressed", String(b.dataset.layout === E.layout));
     $("#ve-blur").checked = E.blurBg;
     $("#ve-facecam").checked = E.facecam;
+    $("#ve-main").max = String(Math.ceil(mainScaleMax() * 100));
     $("#ve-main").value = String(Math.round(E.mainScale * 100));
     $("#ve-main-val").textContent = `${Math.round(E.mainScale * 100)}%`;
     for (const b of $$("#ve-ratio-seg button")) b.setAttribute("aria-pressed", String(Number(b.dataset.h) === E.outH));
@@ -461,13 +500,22 @@
     changed();
   });
   $("#ve-main").addEventListener("input", (e) => {
-    E.mainScale = parseInt(e.target.value, 10) / 100;
+    E.mainScale = Math.min(parseInt(e.target.value, 10) / 100, mainScaleMax());
     $("#ve-main-val").textContent = `${e.target.value}%`;
+    refitMainBox();
+    renderCropBoxes();
     changed();
   });
   for (const b of $$("#ve-ratio-seg button")) b.addEventListener("click", () => {
     E.outH = cleanOutH(b.dataset.h);
     for (const x of $$("#ve-ratio-seg button")) x.setAttribute("aria-pressed", String(x === b));
+    // A shorter frame brings Main size down to fill it, never past it.
+    E.mainScale = clamp(E.mainScale, 1, mainScaleMax());
+    $("#ve-main").max = String(Math.ceil(mainScaleMax() * 100));
+    $("#ve-main").value = String(Math.round(E.mainScale * 100));
+    $("#ve-main-val").textContent = `${Math.round(E.mainScale * 100)}%`;
+    refitMainBox();
+    renderCropBoxes();
     syncOutFrame();
     changed();
   });
@@ -547,7 +595,7 @@
         ctx.fillRect(0, 0, cv.width, cv.height);
       }
       const [mx, my, mw, mh] = px(E.crops.facecamMain);
-      const dw = cv.width * E.mainScale;
+      const dw = cv.width * Math.max(1, E.mainScale * (mw / mh) * 9 / 16);     // export.py's width rule
       const dh = dw * (mh / mw);
       ctx.drawImage(vid, mx, my, mw, mh, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
       if (E.facecam && E.crops.facecamFace) {
@@ -1148,6 +1196,9 @@
     if (p.face_box) E.faceBox = { ...E.faceBox, ...p.face_box };
     const legacy = LEGACY_LAYOUTS[p.layout];
     if (legacy && E.crops.blur && !E.crops.facecamMain) E.crops.facecamMain = { ...E.crops.blur };
+    conformMainBox();
+    E.mainScale = clamp(E.mainScale, 1, mainScaleMax());
+    refitMainBox();
     E.blurBg = legacy ? legacy.blurBg : p.blur_bg !== false;
     E.facecam = legacy ? legacy.facecam : !!p.facecam;
     const w = p.watermark || {};

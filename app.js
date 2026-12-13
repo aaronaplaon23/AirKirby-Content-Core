@@ -349,7 +349,7 @@
       cls = "saving";
       text = "Saving";
     }
-    for (const id of ["#clip-sync", "#clips-sync", "#script-sync", "#home-sync", "#vl-sync", "#ve-sync"]) {
+    for (const id of ["#clip-sync", "#clips-sync", "#script-sync", "#home-sync", "#vl-sync", "#ve-sync", "#rc-sync"]) {
       const s = $(id);
       s.className = cls ? `sync ${cls}` : "sync";
       s.textContent = text;
@@ -357,12 +357,13 @@
     $("#clips-sync").hidden = !n;
     $("#home-sync").hidden = !n;
     $("#vl-sync").hidden = !n;
+    $("#rc-sync").hidden = !n;
   }
 
   /* ---------- screens, toast ---------- */
 
   const SCREENS = ["#screen-setup", "#screen-connect", "#screen-home", "#screen-clips", "#screen-clip", "#screen-script",
-    "#screen-vlist", "#screen-vedit"];
+    "#screen-vlist", "#screen-vedit", "#screen-recs", "#screen-rec"];
   let current = null;
   function show(id) {
     for (const s of SCREENS) $(s).hidden = s !== id;
@@ -961,6 +962,7 @@
     clips = [];
     clipsLoaded = false;
     if (window.MSEDIT) window.MSEDIT.reset();
+    if (window.MSRECS) window.MSRECS.reset();
     showConnect();
   });
 
@@ -1912,15 +1914,50 @@
     S.clip = null;
   }
 
+  // Opened from the Recordings screen: back goes to that recording.
+  let returnTo = null;
+  function goBack(fallback) {
+    const fn = returnTo;
+    returnTo = null;
+    if (fn) fn();
+    else fallback();
+  }
+
   $("#clip-back").addEventListener("click", () => {
     leaveClip();
-    showClips("markers");
+    goBack(() => showClips("markers"));
   });
   $("#script-back").addEventListener("click", () => {
     for (const d of Object.keys(DOCS)) DOCS[d].box.blur();
     leaveClip();
-    showClips();                       // the list it came from: a live recording opens here from Markers too
+    goBack(() => showClips());         // the list it came from: a live recording opens here from Markers too
   });
+
+  // A recording's markers, opened from the Recordings screen by its Marker
+  // Sync clip id: the marking workspace when its VOD is ready on the phone,
+  // else (or when asked for) the Script screen, which also shows markers.
+  async function openMarkerClip(id, want, back) {
+    try {
+      clips = await loadClips();
+      clipsLoaded = true;
+    } catch (e) {
+      if (e instanceof AuthError) return needSignIn();
+      return toast(errText(e));
+    }
+    const c = clips.find((x) => x.id.toLowerCase() === String(id).toLowerCase());
+    if (!c) return toast("Its markers aren't in Dropbox yet. Give the PC a minute.");
+    if (want !== "script" && c.state !== "ready" && !c.live) {
+      return toast((CLIP_STATES[c.state] || CLIP_STATES.missing).hint || "Its video isn't ready on the phone.");
+    }
+    returnTo = back || null;
+    if (want === "script" || c.live) {
+      listFor = "script";
+      openScript(c);
+    } else {
+      listFor = "markers";
+      openClip(c);
+    }
+  }
   playBtn.addEventListener("click", togglePlay);
   $("#sv-play").addEventListener("click", togglePlay);
   for (const b of $$("[data-skip]")) b.addEventListener("click", () => seekVod(vodNow() + Number(b.dataset.skip)));
@@ -4229,7 +4266,7 @@
   // The Edit screens (edit.js) share the sign-in, the outbox and the screens.
   window.MSAPP = {
     $, $$, el, button, clamp, sleep, fmtTime, stripExt, parseJson, store, dbx, outbox, toast, show, errText,
-    AuthError, NetError, ApiError, notFound, needSignIn, swallowClick, renderSync, showHome,
+    AuthError, NetError, ApiError, notFound, needSignIn, swallowClick, renderSync, showHome, openMarkerClip,
     current: () => current, debug: !!CFG.debug,
   };
 
