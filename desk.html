@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://player.twitch.tv; frame-src https://player.twitch.tv https://embed.twitch.tv; style-src 'self'; img-src 'self' data: blob:; media-src https://*.cloudfront.net https://*.twitch.tv https://*.ttvnw.net https://*.dropboxusercontent.com; connect-src https://api.dropboxapi.com https://content.dropboxapi.com https://*.dropboxusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="theme-color" content="#0e1014">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="desk.css?v=1">
+<title>AirKirby Markers</title>
+</head>
+<body>
+
+<!-- No app key -->
+<section id="screen-setup" class="screen center" hidden>
+  <div class="card narrow">
+    <h1>AirKirby Markers</h1>
+    <p class="dim">No Dropbox app key yet. Put it in <code>config.js</code> and redeploy.</p>
+  </div>
+</section>
+
+<!-- Sign in (one time, with Aaron's help) -->
+<section id="screen-connect" class="screen center" hidden>
+  <div class="card narrow">
+    <h1>AirKirby Markers</h1>
+    <p class="dim">Mark Aaron's streams and pull clips from them. The markers go to the same place as Aaron's, so he sees yours and you see his.</p>
+    <ol class="steps">
+      <li>
+        <b>Copy the sign-in link and send it to Aaron.</b>
+        <div class="row gap">
+          <button id="cn-copy" class="btn primary" type="button">Copy sign-in link</button>
+          <a id="cn-open" class="btn ghost" href="#" target="_blank" rel="noopener">Open it here</a>
+        </div>
+        <p class="dim small">Use "Open it here" only if Aaron is signing in on this computer himself.</p>
+      </li>
+      <li><b>Aaron opens it, presses Allow, and sends you the code Dropbox shows him.</b></li>
+      <li>
+        <b>Paste the code here.</b>
+        <div class="row gap">
+          <input id="cn-code" class="input" type="text" autocomplete="off" spellcheck="false" placeholder="Code from Dropbox">
+          <button id="cn-go" class="btn primary" type="button">Connect</button>
+        </div>
+      </li>
+    </ol>
+    <p id="cn-error" class="error" hidden></p>
+    <p class="dim small">The link only works with the code from the same browser. If you clear this site's data, start again from step 1.</p>
+  </div>
+</section>
+
+<!-- Recordings -->
+<section id="screen-list" class="screen" hidden>
+  <header class="bar">
+    <h1 class="title">Recordings</h1>
+    <span class="grow"></span>
+    <span id="list-pc" class="pc-state"></span>
+    <span class="sync" data-sync></span>
+    <button id="list-refresh" class="btn ghost" type="button">Refresh</button>
+    <button id="sign-out" class="btn ghost" type="button">Sign out</button>
+  </header>
+  <div class="list-wrap">
+    <div class="list-main">
+      <div id="list-banner" class="banner" hidden></div>
+      <div id="list-items" class="rec-list"></div>
+      <p id="list-empty" class="dim center-text" hidden>No streams yet. They show up here on their own a little while after each stream ends.</p>
+    </div>
+    <aside class="list-side">
+      <h2>Your clips</h2>
+      <p class="dim small">Clips you asked for, from every stream. The PC cuts them at full quality and they stay here to download for <span data-keep-days>14</span> days.</p>
+      <div id="all-clips" class="clip-list"></div>
+    </aside>
+  </div>
+</section>
+
+<!-- Workspace -->
+<section id="screen-work" class="screen work" hidden>
+  <header class="bar">
+    <button id="back" class="btn ghost" type="button" title="Back to the recordings (Esc twice)">&#8249; Recordings</button>
+    <h1 id="work-title" class="title"></h1>
+    <span id="work-sub" class="dim small"></span>
+    <span class="grow"></span>
+    <span id="work-pc" class="pc-state"></span>
+    <span class="sync" data-sync></span>
+    <button id="keys-btn" class="btn ghost" type="button" title="Keyboard shortcuts (?)">Keys</button>
+  </header>
+
+  <div class="work-top">
+    <div class="video-col">
+      <div class="video-box">
+        <div id="player" class="player"></div>
+        <div id="video-msg" class="video-msg" hidden></div>
+        <div id="player-hint" class="video-msg hint" hidden>Twitch is waiting for a click on its own player. Click the video once, then use the controls here.</div>
+      </div>
+      <div class="transport">
+        <button id="play" class="btn primary play" type="button" title="Play / pause (Space)">Play</button>
+        <span id="time" class="time">0:00.0</span>
+        <span class="dim small" id="dur"></span>
+        <button id="add" class="btn add" type="button" title="Add a marker at the playhead (M)">+ Marker</button>
+        <span class="grow"></span>
+        <span class="speed" id="speed" role="group" aria-label="Speed"></span>
+        <label class="vol" title="Volume"><span class="dim small">Vol</span><input id="volume" type="range" min="0" max="1" step="0.05" value="1"></label>
+        <button id="player-switch" class="btn ghost small" type="button" title="Switch between the direct stream and Twitch's player"></button>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="tabs" role="tablist">
+        <button class="tab" data-tab="markers" role="tab" type="button">Markers <span id="count-markers" class="count"></span></button>
+        <button class="tab" data-tab="clips" role="tab" type="button">Clips <span id="count-clips" class="count"></span></button>
+      </div>
+
+      <!-- Marker editor: shows while a marker is picked -->
+      <div id="ed" class="ed" hidden>
+        <div class="ed-head">
+          <span id="ed-time" class="ed-time"></span>
+          <span class="grow"></span>
+          <button id="ed-close" class="btn ghost small" type="button" title="Done (Esc)">Done</button>
+        </div>
+        <textarea id="ed-note" class="input note" rows="2" placeholder="What happens here?" spellcheck="true"></textarea>
+        <div id="ed-tags" class="chips"></div>
+        <div id="ed-colors" class="swatches"></div>
+        <div class="ed-clip">
+          <span id="ed-clip" class="small"></span>
+          <span class="grow"></span>
+          <button id="ed-clip-clear" class="btn ghost small" type="button" title="Take the clip off (X)">Clear clip</button>
+          <button id="ed-delete" class="btn danger small" type="button" title="Delete the marker (Delete)">Delete</button>
+        </div>
+      </div>
+
+      <div id="tab-markers" class="tab-body">
+        <div class="filter-row">
+          <input id="find" class="input small" type="search" placeholder="Find in notes">
+          <label class="check small"><input id="only-clips" type="checkbox"> Only with a clip</label>
+        </div>
+        <ul id="markers" class="mlist"></ul>
+      </div>
+
+      <div id="tab-clips" class="tab-body" hidden>
+        <p class="dim small">Give a marker a clip (pick it, then <kbd>I</kbd> and <kbd>O</kbd> at the playhead, or Alt+drag its flag), tick it here and send it. Aaron's PC cuts it at full quality, every audio track kept.</p>
+        <div class="send-head">
+          <label class="check"><input id="send-all" type="checkbox"> All new</label>
+          <span class="grow"></span>
+          <button id="send" class="btn primary" type="button" disabled>Send to the PC</button>
+        </div>
+        <ul id="send-list" class="mlist"></ul>
+        <h3>From the PC</h3>
+        <div id="work-clips" class="clip-list"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="timeline" id="timeline">
+    <div class="tl-bar">
+      <span id="lanes" class="chips"></span>
+      <span class="grow"></span>
+      <span class="dim small" id="zoom-label"></span>
+      <button id="zoom-out" class="btn ghost small" type="button" title="Zoom out (-)">&minus;</button>
+      <button id="zoom-in" class="btn ghost small" type="button" title="Zoom in (+)">+</button>
+      <button id="zoom-fit" class="btn ghost small" type="button" title="Whole stream (0)">Fit</button>
+      <label class="check small" title="Keep the playhead on screen while it plays"><input id="follow" type="checkbox" checked> Follow</label>
+    </div>
+    <canvas id="overview" class="overview"></canvas>
+    <canvas id="tl" class="tl"></canvas>
+  </div>
+</section>
+
+<!-- Keys -->
+<div id="keys" class="modal" hidden>
+  <div class="card">
+    <div class="row"><h2>Keys</h2><span class="grow"></span><button id="keys-close" class="btn ghost small" type="button">Close</button></div>
+    <table class="keys">
+      <tr><td><kbd>Space</kbd></td><td>Play / pause</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Marker at the playhead (type its note, Enter when done)</td></tr>
+      <tr><td><kbd>I</kbd> / <kbd>O</kbd></td><td>Picked marker's clip starts / ends at the playhead</td></tr>
+      <tr><td><kbd>X</kbd></td><td>Take the picked marker's clip off</td></tr>
+      <tr><td><kbd>Enter</kbd></td><td>Edit the picked marker's note</td></tr>
+      <tr><td><kbd>Delete</kbd></td><td>Delete the picked marker (Undo in the message)</td></tr>
+      <tr><td><kbd>&uarr;</kbd> / <kbd>&darr;</kbd></td><td>Previous / next marker</td></tr>
+      <tr><td><kbd>&larr;</kbd> / <kbd>&rarr;</kbd></td><td>Back / forward 5 s (Shift: 1 s, Alt: 0.1 s)</td></tr>
+      <tr><td><kbd>[</kbd> / <kbd>]</kbd></td><td>Slower / faster</td></tr>
+      <tr><td><kbd>+</kbd> / <kbd>&minus;</kbd> / <kbd>0</kbd></td><td>Zoom in / out / whole stream</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Let go of the picked marker</td></tr>
+    </table>
+    <p class="dim small">On the timeline: click to move the playhead, click a flag to pick its marker, drag a flag to move it, Alt+drag a flag to give it a clip (left of the flag sets the start, right the end), drag a clip's edge to change it. Scroll to zoom, scroll sideways (or Shift+scroll) to move along.</p>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="https://player.twitch.tv/js/embed/v1.js"></script>
+<script src="desk.js?v=1"></script>
+</body>
+</html>
