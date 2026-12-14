@@ -25,7 +25,67 @@
   const PC_STALE_S = 180;               // the PC checks in every minute
   const LIST_POLL_MS = 4000;
   const EDIT_POLL_MS = 6000;
-  const TRACK_COLORS = ["#4cc2ff", "#b07cff", "#ffd166", "#6ee7a0", "#ff9e7d", "#7de3ff"];
+  // OpenCut's timeline colours: audio elements purple with white waveforms,
+  // the playhead and selection its sky blue (timeline/components/theme.ts).
+  const OC = { panel: "#1a1a1a", lane: "#262626", border: "#2e2e2e", muted: "#808080", primary: "#17a9f3",
+               audio: "#8f5dba", audioOff: "#3a3a3a", video: "#24566f", wave: "rgba(255, 255, 255, 0.72)" };
+
+  // Line icons in the style of OpenCut's (Hugeicons): 24 box, 1.75 stroke.
+  const ICONS = {
+    back: '<path d="M15 5l-7 7 7 7"/>',
+    refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+    export: '<path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/>',
+    play: '<path d="M7 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L8.2 4.1a.8.8 0 0 0-1.2.7z" fill="currentColor" stroke="none"/>',
+    pause: '<rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="currentColor" stroke="none"/>',
+    loading: '<path d="M12 3a9 9 0 1 0 9 9"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M2 6h14a2 2 0 0 1 2 2v14"/>',
+    loop: '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
+    in: '<path d="M8 4v16"/><path d="M8 4h4M8 20h4"/><path d="M19 12h-7"/><path d="M15 9l-3 3 3 3"/>',
+    out: '<path d="M16 4v16"/><path d="M16 4h-4M16 20h-4"/><path d="M5 12h7"/><path d="M9 9l3 3-3 3"/>',
+    prev: '<path d="M14.5 6l-6 6 6 6"/>',
+    next: '<path d="M9.5 6l6 6-6 6"/>',
+    zoomin: '<circle cx="11" cy="11" r="6.5"/><path d="M20.5 20.5L16 16"/><path d="M11 8.5v5M8.5 11h5"/>',
+    zoomout: '<circle cx="11" cy="11" r="6.5"/><path d="M20.5 20.5L16 16"/><path d="M8.5 11h5"/>',
+    down: '<path d="M6 9l6 6 6-6"/>',
+    layout: '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9.5h17M10 9.5v11"/>',
+    layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+    audio: '<path d="M3 14v-4M7.5 18V6M12 15V9M16.5 20V4M21 14v-4"/>',
+    presets: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    wave: '<path d="M3 12h2l2-6 3 12 3-9 2 5 2-2h4"/>',
+    volume: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    mute: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+    solo: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6" rx="1.5"/>',
+    trash: '<path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h6a1.5 1.5 0 0 0 1.5-1.5L17.5 7"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  };
+  function iconSvg(name) {
+    return `<svg class="oc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+  }
+  function setIcon(node, name) {
+    const span = node.matches("[data-icon]") && !node.children.length ? node : node.querySelector("[data-icon]") || node;
+    span.dataset.icon = name;
+    const old = span.querySelector(":scope > svg.oc-ico");
+    const tmp = document.createElement("span");
+    tmp.innerHTML = iconSvg(name);
+    if (old) old.replaceWith(tmp.firstChild); else span.prepend(tmp.firstChild);
+  }
+  for (const node of $$(".oc [data-icon]")) setIcon(node, node.dataset.icon);
+  // OpenCut's sliders fill up to the thumb; a range input can't, so a CSS variable does.
+  function paintRange(inp) {
+    const min = Number(inp.min) || 0, max = Number(inp.max) || 100;
+    inp.style.setProperty("--fill", `${((Number(inp.value) - min) / (max - min || 1)) * 100}%`);
+  }
+  function paintRanges() { for (const r of $$(".oc input[type=range]")) paintRange(r); }
+  document.addEventListener("input", (e) => { if (e.target.matches && e.target.matches(".oc input[type=range]")) paintRange(e.target); });
+
+  function iconButton(cls, name, label, onClick) {
+    const b = button(`oc-icon-btn ${cls || ""}`.trim(), null, onClick);
+    b.setAttribute("aria-label", label);
+    setIcon(b, name);
+    return b;
+  }
   const OUT_W = { landscape: 1920, portrait: 1080, stacked: 1080 };
   const OUT_H = { landscape: 1080, portrait: 1920, stacked: 1920 };
   const LEGACY_LAYOUTS = {
@@ -188,7 +248,7 @@
     if (j.note) main.append(el("span", "muted small", j.note));
     li.append(main);
     if (withCancel && j.status === "queued") {
-      li.append(button("btn btn-ghost btn-small", "Cancel", () => {
+      li.append(button("oc-btn oc-btn-small", "Cancel", () => {
         sendRequest({ type: "cancel", job: j.id, clip: j.clip });
         toast("Asked the PC to cancel it.");
       }));
@@ -222,7 +282,9 @@
     if (jobs.length) {
       const ul = el("ul", "ve-jobs");
       for (const j of jobs) ul.append(jobRow(j, true));
-      jbox.replaceChildren(el("div", "vl-head", "Exports"), ul);
+      const head = el("div", "vl-head");
+      head.append(el("span", null, "Exports"));
+      jbox.replaceChildren(head, ul);
     }
 
     const list = $("#vl-list");
@@ -233,19 +295,23 @@
       const ids = g.clips.filter((id) => d.clips[id]);
       if (!ids.length) continue;
       const pending = ids.filter((id) => !d.clips[id].done).length;
-      list.append(el("div", "vl-head", `${g.vod}${pending ? `  ·  ${pending} to edit` : ""}`));
-      const ul = el("ul", "clip-list vl-clips");
+      const head = el("div", "vl-head");
+      head.append(el("span", null, g.vod), el("span", "vl-head-count", pending ? `${pending} to edit` : "all edited"));
+      list.append(head);
+      const ul = el("ul", "oc-rows");
       for (const id of ids) {
         const c = { id, ...d.clips[id] };
         const st = copyLine(c);
-        const card = button(`clip-card${c.done ? " vl-done" : ""}`, null, () => tapClip(c));
-        card.append(el("span", "clip-name", c.name));
-        const meta = el("span", "clip-meta");
-        meta.append(el("span", `state ${st.cls}`, st.text));
-        if (c.duration) meta.append(el("span", null, fmtTime(c.duration)));
-        card.append(meta);
+        const row = button(`oc-row${c.done ? " vl-done" : ""}`, null, () => tapClip(c));
+        const text = el("span", "oc-row-text");
+        text.append(el("span", "oc-row-name", c.name), el("span", `state ${st.cls}`, st.text));
+        row.append(text);
+        if (c.duration) row.append(el("span", "oc-row-len mono", fmtTime(c.duration)));
+        const go = el("span", "oc-row-go");
+        setIcon(go, "next");
+        row.append(go);
         const li = el("li");
-        li.append(card);
+        li.append(row);
         ul.append(li);
         shown++;
       }
@@ -280,7 +346,7 @@
     faceBox: { x: 0.05, y: 0.62, w: 0.28 },
     watermark: { enabled: false, x: 0, y: 0, w: 1 }, wmTouched: false, wmAspect: 0.5625, wmExists: false,
     tracks: [], inS: 0, outS: 0, dur: 0, fps: 60, srcW: 1920, srcH: 1080,
-    name: "", view: "out", tab: store.get("ve.tab", "look"), loop: true,
+    name: "", view: "out", tab: store.get("ve.tab", "layout"), loop: true,
     zoom: 0, viewStart: 0, viewEnd: 1, peaks: null, peakMax: [],
     raf: 0, dirty: true, tlDirty: true, open: false, from: "",
   };
@@ -489,6 +555,7 @@
     $("#ve-stacked").hidden = E.layout !== "stacked";
     $("#ve-portrait").hidden = E.layout !== "portrait";
     $("#ve-look-note").textContent = E.from;
+    paintRanges();
   }
 
   for (const b of $$("#ve-layouts button")) b.addEventListener("click", () => setLayout(b.dataset.layout));
@@ -512,7 +579,7 @@
     // A shorter frame brings Main size down to fill it, never past it.
     E.mainScale = clamp(E.mainScale, 1, mainScaleMax());
     $("#ve-main").max = String(Math.ceil(mainScaleMax() * 100));
-    $("#ve-main").value = String(Math.round(E.mainScale * 100));
+    $("#ve-main").value = String(Math.round(E.mainScale * 100)); paintRanges();
     $("#ve-main-val").textContent = `${Math.round(E.mainScale * 100)}%`;
     refitMainBox();
     renderCropBoxes();
@@ -648,7 +715,7 @@
     E.watermark.x = b.x;
     E.watermark.y = b.y;
     E.watermark.w = b.w;
-    $("#ve-wm-scale").value = String(Math.round(b.w * 100));
+    $("#ve-wm-scale").value = String(Math.round(b.w * 100)); paintRanges();
     $("#ve-wm-val").textContent = `${Math.round(b.w * 100)}%`;
   }
 
@@ -724,7 +791,7 @@
         positionOutBox(node, o, outAspect);
         if (o.key === "wm") {
           E.wmTouched = true;
-          $("#ve-wm-scale").value = String(Math.round(o.box.w * 100));
+          $("#ve-wm-scale").value = String(Math.round(o.box.w * 100)); paintRanges();
           $("#ve-wm-val").textContent = `${Math.round(o.box.w * 100)}%`;
         }
         changed();
@@ -881,8 +948,15 @@
     if (Math.abs(vid.currentTime - expected) > 0.08) startSources();
   }
 
-  vid.addEventListener("play", () => { if (AE.ctx) AE.ctx.resume(); startSources(); $("#ve-play").textContent = "Pause"; });
-  vid.addEventListener("pause", () => { stopSources(); $("#ve-play").textContent = "Play"; E.tlDirty = true; });
+  // The play button: an icon, like OpenCut's preview toolbar.
+  function playState(state) {
+    const b = $("#ve-play");
+    setIcon(b, state);
+    b.classList.toggle("loading", state === "loading");
+    b.setAttribute("aria-label", state === "pause" ? "Pause" : state === "loading" ? "Loading the audio" : "Play");
+  }
+  vid.addEventListener("play", () => { if (AE.ctx) AE.ctx.resume(); startSources(); playState("pause"); });
+  vid.addEventListener("pause", () => { stopSources(); playState("play"); E.tlDirty = true; });
   vid.addEventListener("seeked", () => { if (!vid.paused) startSources(); E.dirty = true; E.tlDirty = true; });
 
   function trackLabel(i) {
@@ -897,42 +971,44 @@
     E.tracks.forEach((t, i) => {
       const quiet = t.enabled && E.tracks.some((x) => x.solo) && !t.solo;     // another track is soloed
       const li = el("li", `ve-track${t.enabled ? "" : " muted-track"}${quiet ? " solo-quiet" : ""}`);
-      li.style.setProperty("--tc", TRACK_COLORS[i % TRACK_COLORS.length]);
       const top = el("div", "ve-track-top");
       const name = el("span", "ve-track-name", trackLabel(i));
       const cfgTrack = ((ST.doc || {}).tracks || [])[i];
-      if (cfgTrack && cfgTrack.obs_track) name.append(el("small", null, ` T${cfgTrack.obs_track}`));
-      if (t.silent) name.append(el("small", "muted", "  silent"));
-      top.append(el("span", "ve-swatch"), name);
-      const wave = button(`ve-tbtn${t.wave ? " on" : ""}`, "Wave", () => {
+      const sub = [cfgTrack && cfgTrack.obs_track ? `Track ${cfgTrack.obs_track}` : null, t.silent ? "silent" : null].filter(Boolean).join(" · ");
+      const label = el("span", "ve-track-label");
+      label.append(name);
+      if (sub) label.append(el("small", null, sub));
+      top.append(label);
+      const wave = iconButton(`oc-tog${t.wave ? " on" : ""}`, "wave", t.wave ? `Hide ${trackLabel(i)} on the timeline` : `Show ${trackLabel(i)} on the timeline`, () => {
         t.wave = !t.wave;
         store.set("ve.waves", E.tracks.map((x) => x.wave));
         renderTracks();
         sizeTimeline();
       });
       wave.setAttribute("aria-pressed", String(t.wave));
-      const mute = button(`ve-tbtn mute${t.enabled ? "" : " on"}`, "M", () => {
-        t.enabled = !t.enabled;
-        applyGains();
-        renderTracks();
-        changed();
-      });
-      mute.setAttribute("aria-label", t.enabled ? `Mute ${trackLabel(i)}` : `Unmute ${trackLabel(i)}`);
-      mute.setAttribute("aria-pressed", String(!t.enabled));
-      const solo = button(`ve-tbtn solo${t.solo ? " on" : ""}`, "S", () => {
+      const solo = iconButton(`oc-tog solo${t.solo ? " on" : ""}`, "solo", t.solo ? `Stop soloing ${trackLabel(i)}` : `Solo ${trackLabel(i)}`, () => {
         t.solo = !t.solo;
         applyGains();
         renderTracks();
         renderSummary();
+        E.tlDirty = true;
       });
-      solo.setAttribute("aria-label", t.solo ? `Stop soloing ${trackLabel(i)}` : `Solo ${trackLabel(i)}`);
       solo.setAttribute("aria-pressed", String(!!t.solo));
-      top.append(wave, mute, solo);
-      const row = el("div", "ve-track-vol");
+      const mute = iconButton(`oc-tog mute${t.enabled ? "" : " on"}`, t.enabled ? "volume" : "mute", t.enabled ? `Mute ${trackLabel(i)}` : `Unmute ${trackLabel(i)}`, () => {
+        t.enabled = !t.enabled;
+        applyGains();
+        renderTracks();
+        changed();
+        E.tlDirty = true;
+      });
+      mute.setAttribute("aria-pressed", String(!t.enabled));
+      top.append(wave, solo, mute);
+      const row = el("label", "oc-slider ve-track-vol");
       const slider = el("input");
       Object.assign(slider, { type: "range", min: "0", max: "200", step: "1", value: String(Math.round(t.volume * 100)) });
       slider.setAttribute("aria-label", `${trackLabel(i)} volume`);
-      const val = el("span", "mono", `${Math.round(t.volume * 100)}%`);
+      slider.disabled = !t.enabled;
+      const val = el("span", "oc-val mono", `${Math.round(t.volume * 100)}%`);
       slider.addEventListener("input", () => {
         t.volume = Number(slider.value) / 100;
         val.textContent = `${slider.value}%`;
@@ -943,15 +1019,20 @@
       li.append(top, row);
       ul.append(li);
     });
+    paintRanges();
     const on = E.tracks.filter((t) => t.enabled).length;
     $("#ve-audio-note").textContent = on ? "" : "Every track is muted, so the export will be silent.";
   }
 
   /* ---- the timeline: waveforms, trim handles, playhead ---- */
 
+  // Ruler, the clip's video lane, then a lane per track whose waveform is on.
+  const TL = { ruler: 18, video: 30, lane: 26, gap: 3, pad: 4 };
+  function tlLanes() { return E.tracks.map((t, i) => (t.wave ? i : -1)).filter((i) => i >= 0); }
   function sizeTimeline() {
-    const lanes = E.tracks.filter((t) => t.wave).length;
-    tl.style.height = `${lanes ? Math.min(118, 30 + 30 * lanes) : 44}px`;
+    const n = tlLanes().length;
+    const laneH = n > 3 ? 22 : TL.lane;
+    tl.style.height = `${TL.ruler + TL.pad + TL.video + n * (laneH + TL.gap) + TL.pad}px`;
     E.tlDirty = true;
   }
 
@@ -980,8 +1061,29 @@
   }
 
   const span = () => Math.max(0.01, E.viewEnd - E.viewStart);
-  const xOfT = (t, w) => ((t - E.viewStart) / span()) * w;
-  const tOfX = (x, w) => clamp(E.viewStart + (x / w) * span(), 0, E.dur);
+  // The clip sits inset from the timeline's edges, so a trim grip at its very
+  // start or end is still whole and under a thumb.
+  const TLX = 14;
+  const xOfT = (t, w) => TLX + ((t - E.viewStart) / span()) * Math.max(1, w - 2 * TLX);
+  const tAtX = (x, w) => E.viewStart + ((x - TLX) / Math.max(1, w - 2 * TLX)) * span();
+  const tOfX = (x, w) => clamp(tAtX(x, w), 0, E.dur);
+
+  function rrect(c, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  // Ruler steps that leave room for their labels.
+  function rulerStep(pxPerS) {
+    for (const st of [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]) if (st * pxPerS >= 56) return st;
+    return 600;
+  }
 
   function drawTimeline() {
     const dpr = window.devicePixelRatio || 1;
@@ -995,56 +1097,123 @@
     const c = tctx;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, w, h);
-    c.fillStyle = "#0b0f14";
+    c.fillStyle = OC.panel;
     c.fillRect(0, 0, w, h);
-    const lanes = E.tracks.map((t, i) => (t.wave ? i : -1)).filter((i) => i >= 0);
+
+    // Ruler: ticks and times, like OpenCut's.
+    const pxPerS = Math.max(1, w - 2 * TLX) / span();
+    const step = rulerStep(pxPerS);
+    const minor = step / 5;
+    c.font = `500 9.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+    c.textBaseline = "top";
+    for (let t = Math.floor(E.viewStart / minor) * minor; t <= E.viewEnd + minor; t += minor) {
+      const x = Math.round(xOfT(t, w)) + 0.5;
+      if (x < -1 || x > w + 1) continue;
+      const major = Math.abs(t / step - Math.round(t / step)) < 1e-6;
+      c.fillStyle = major ? "#5c5c5c" : "#3a3a3a";
+      c.fillRect(x, major ? TL.ruler - 7 : TL.ruler - 4, 1, major ? 7 : 4);
+      if (major) {
+        c.fillStyle = OC.muted;
+        const label = step < 1 ? fmtTime(t, true) : fmtTime(t);
+        c.fillText(label, x + 3, 2);
+      }
+    }
+    c.fillStyle = OC.border;
+    c.fillRect(0, TL.ruler, w, 1);
+
+    const x0 = xOfT(0, w);
+    const x1 = xOfT(E.dur, w);
+    const xi = xOfT(E.inS, w);
+    const xo = xOfT(E.outS, w);
+    const top = TL.ruler + TL.pad;
+    const lanes = tlLanes();
+    const laneH = lanes.length > 3 ? 22 : TL.lane;
+
+    // The video lane: the clip as one element, its name on it.
+    const vy = top;
+    c.fillStyle = OC.video;
+    rrect(c, x0, vy, x1 - x0, TL.video, 5);
+    c.fill();
+    c.save();
+    rrect(c, x0, vy, x1 - x0, TL.video, 5);
+    c.clip();
+    const grad = c.createLinearGradient(0, vy, 0, vy + TL.video);
+    grad.addColorStop(0, "rgba(255,255,255,0.10)");
+    grad.addColorStop(1, "rgba(0,0,0,0.12)");
+    c.fillStyle = grad;
+    c.fillRect(x0, vy, x1 - x0, TL.video);
+    c.fillStyle = "rgba(255,255,255,0.82)";
+    c.font = "600 11px -apple-system, BlinkMacSystemFont, system-ui, sans-serif";
+    c.textBaseline = "middle";
+    c.fillText(E.clip ? E.clip.name : "", Math.max(x0, xi, 0) + 16, vy + TL.video / 2);
+    c.restore();
+
+    // Audio lanes: purple elements, white waveforms; muted ones grey.
     const peaks = E.peaks;
-    if (lanes.length && peaks) {
-      const laneH = h / lanes.length;
-      const bps = peaks.buckets / (peaks.duration || E.dur || 1);
-      lanes.forEach((ti, li) => {
+    const bps = peaks ? peaks.buckets / (peaks.duration || E.dur || 1) : 0;
+    const soloOn = E.tracks.some((t) => t.solo);
+    lanes.forEach((ti, li) => {
+      const y = top + TL.video + TL.gap + li * (laneH + TL.gap);
+      const t = E.tracks[ti];
+      const heard = t.enabled && (!soloOn || t.solo);
+      c.fillStyle = heard ? OC.audio : OC.audioOff;
+      rrect(c, x0, y, x1 - x0, laneH, 4);
+      c.fill();
+      if (peaks) {
         const p = peaks.tracks[ti] || [];
         const ref = E.peakMax[ti] || 32768;
-        const mid = laneH * li + laneH / 2;
-        c.fillStyle = E.tracks[ti].enabled ? TRACK_COLORS[ti % TRACK_COLORS.length] : "#3a4048";
-        c.globalAlpha = 0.9;
-        const step = 1 / dpr;
-        for (let x = 0; x < w; x += step) {
-          const t0 = E.viewStart + (x / w) * span();
-          const t1 = E.viewStart + ((x + step) / w) * span();
-          const b0 = Math.floor(t0 * bps);
-          const b1 = Math.max(b0 + 1, Math.ceil(t1 * bps));
+        const mid = y + laneH / 2;
+        c.fillStyle = heard ? OC.wave : "rgba(255,255,255,0.28)";
+        const st = 1 / dpr;
+        for (let x = Math.max(0, x0); x < Math.min(w, x1); x += st) {
+          const a0 = tAtX(x, w);
+          const a1 = tAtX(x + st, w);
+          const b0 = Math.floor(a0 * bps);
+          const b1 = Math.max(b0 + 1, Math.ceil(a1 * bps));
           let m = 0;
           for (let b = b0; b < b1 && b < p.length; b++) if (p[b] > m) m = p[b];
           const a = Math.sqrt(Math.min(1, m / ref));
-          const bh = Math.max(step, a * (laneH / 2 - 2));
-          c.fillRect(x, mid - bh, step, bh * 2);
+          const bh = Math.max(st / 2, a * (laneH / 2 - 3));
+          c.fillRect(x, mid - bh, st, bh * 2);
         }
-        c.globalAlpha = 1;
-        if (li) {
-          c.fillStyle = "#21262d";
-          c.fillRect(0, laneH * li, w, 1);
-        }
-      });
-    }
-    // Outside the trim, dimmed; the handles at its edges.
-    const xi = xOfT(E.inS, w);
-    const xo = xOfT(E.outS, w);
-    c.fillStyle = "rgba(0, 0, 0, 0.62)";
-    if (xi > 0) c.fillRect(0, 0, Math.min(w, xi), h);
-    if (xo < w) c.fillRect(Math.max(0, xo), 0, w - Math.max(0, xo), h);
-    c.fillStyle = "#22d3ee";
-    for (const [x, inward] of [[xi, 1], [xo, -1]]) {
-      if (x < -12 || x > w + 12) continue;
-      c.fillRect(x - 1.5, 0, 3, h);
-      c.beginPath();                       // a tab to grab, pointing into the trim
-      const ty = h / 2;
-      c.moveTo(x, ty - 14);
-      c.lineTo(x + inward * 11, ty - 8);
-      c.lineTo(x + inward * 11, ty + 8);
-      c.lineTo(x, ty + 14);
-      c.closePath();
+      }
+      // Its name, small, on a fade at the top left (OpenCut's element label).
+      c.save();
+      rrect(c, x0, y, x1 - x0, laneH, 4);
+      c.clip();
+      const label = trackLabel(ti) + (t.enabled ? "" : "  (muted)") + (t.solo ? "  (solo)" : "");
+      c.font = "600 9.5px -apple-system, BlinkMacSystemFont, system-ui, sans-serif";
+      c.textBaseline = "top";
+      const lw = c.measureText(label).width;
+      const lx = Math.max(x0, xi, 0) + 16;
+      c.fillStyle = "rgba(0,0,0,0.35)";
+      rrect(c, lx - 3, y + 2, lw + 6, 12, 3);
       c.fill();
+      c.fillStyle = "rgba(255,255,255,0.85)";
+      c.fillText(label, lx, y + 3.5);
+      c.restore();
+    });
+
+    // Outside the trim, dimmed; the kept part outlined, with white grips to drag.
+    const bottom = h - TL.pad + 1;
+    c.fillStyle = "rgba(10, 10, 10, 0.66)";
+    if (xi > 0) c.fillRect(0, top - 1, Math.min(w, xi), bottom - top + 1);
+    if (xo < w) c.fillRect(Math.max(0, xo), top - 1, w - Math.max(0, xo), bottom - top + 1);
+    c.strokeStyle = "#ffffff";
+    c.lineWidth = 2;
+    rrect(c, xi, top - 1, xo - xi, bottom - top + 1, 5);
+    c.stroke();
+    const gh = Math.min(34, bottom - top - 6);
+    const gy = top - 1 + (bottom - top + 1 - gh) / 2;
+    for (const [x, side] of [[xi, -1], [xo, 1]]) {
+      if (x < -14 || x > w + 14) continue;
+      const gx = side < 0 ? x - 1 : x - 9;
+      c.fillStyle = "#ffffff";
+      rrect(c, gx, gy, 10, gh, 3);
+      c.fill();
+      c.fillStyle = "#1a1a1a";
+      c.fillRect(gx + 3.5, gy + gh / 2 - 6, 1.2, 12);
+      c.fillRect(gx + 5.5, gy + gh / 2 - 6, 1.2, 12);
     }
     E.tlDirty = false;
   }
@@ -1119,7 +1288,7 @@
   tl.addEventListener("contextmenu", (e) => e.preventDefault());
 
   function trimChanged() {
-    $("#ve-trim").textContent = `Trim ${(E.outS - E.inS).toFixed(1)}s`;
+    $("#ve-trim").textContent = `${(E.outS - E.inS).toFixed(1)}s`;
     E.tlDirty = true;
     renderSummary();
   }
@@ -1311,14 +1480,14 @@
     for (const p of list) {
       const li = el("li", "ve-preset");
       li.append(el("span", "ve-preset-name", p.name + (p.pending ? "  (saving)" : "")));
-      li.append(button("btn btn-small", "Apply", () => {
+      li.append(button("oc-btn oc-btn-small", "Apply", () => {
         applyLook(p);
         E.from = `Look: the "${p.name}" preset.`;
         $("#ve-look-note").textContent = E.from;
         $("#ve-preset-note").textContent = `Applied "${p.name}".`;
         changed();
       }));
-      li.append(button("btn btn-ghost btn-small btn-danger", "Delete", () => {
+      li.append(iconButton("oc-danger", "trash", `Delete the preset ${p.name}`, () => {
         if (!window.confirm(`Delete the preset "${p.name}"? It's gone from the PC too.`)) return;
         sendRequest({ type: "preset_delete", name: p.name });
         presetOps.push({ op: "delete", name: p.name, at: Date.now() });
@@ -1411,28 +1580,39 @@
 
   /* ---- tabs ---- */
 
+  const TAB_TITLES = { layout: "Layout", overlays: "Overlays", audio: "Audio", presets: "Presets", export: "Export" };
+  const cleanTab = (t) => (t === "look" ? "layout" : TAB_TITLES[t] ? t : "layout");
+
   function openTab(tab) {
+    tab = cleanTab(tab);
     E.tab = tab;
-    store.set("ve.tab", tab);
+    if (tab !== "export") store.set("ve.tab", tab);
     $("#ve-panel").hidden = false;
+    $("#ve-panel-title").textContent = TAB_TITLES[tab];
     for (const p of $$(".ve-pane")) p.hidden = p.dataset.pane !== tab;
     for (const b of $$(".ve-tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
+    $("#ve-export-open").setAttribute("aria-pressed", String(tab === "export"));
     if (tab === "presets") renderPresets();
     if (tab === "export") { renderSummary(); renderPath(); renderJobs(); }
+    paintRanges();
+    requestAnimationFrame(layoutStage);
+  }
+
+  function closePanel() {
+    $("#ve-panel").hidden = true;
+    for (const b of $$(".ve-tabs button")) b.setAttribute("aria-selected", "false");
+    $("#ve-export-open").setAttribute("aria-pressed", "false");
     requestAnimationFrame(layoutStage);
   }
 
   // Tapping the open tab folds the panel away, for a bigger preview.
   function setTab(tab) {
-    if (E.tab === tab && !$("#ve-panel").hidden) {
-      $("#ve-panel").hidden = true;
-      for (const b of $$(".ve-tabs button")) b.setAttribute("aria-selected", "false");
-      requestAnimationFrame(layoutStage);
-      return;
-    }
+    if (E.tab === tab && !$("#ve-panel").hidden) return closePanel();
     openTab(tab);
   }
   for (const b of $$(".ve-tabs button")) b.addEventListener("click", () => setTab(b.dataset.tab));
+  $("#ve-panel-close").addEventListener("click", closePanel);
+  $("#ve-export-open").addEventListener("click", () => setTab("export"));
 
   /* ---- opening and leaving a clip ---- */
 
@@ -1467,8 +1647,9 @@
     A.renderSync();
     $("#ve-title").textContent = c.name;
     msg("Loading the clip");
-    $("#ve-play").textContent = "Loading audio";
+    playState("loading");
     E.dur = E.copy.duration || c.duration;
+    $("#ve-dur").textContent = fmtTime(E.dur, true);
     E.fps = c.fps || E.copy.fps || 60;
     E.srcW = c.width || 1920;
     E.srcH = c.height || 1080;
@@ -1514,7 +1695,7 @@
     sizeTimeline();
     applyZoom(0);
     trimChanged();
-    openTab(["look", "audio", "presets", "export"].includes(E.tab) ? E.tab : "look");
+    openTab(E.tab === "export" ? "layout" : cleanTab(E.tab));
     $("#ve-next").hidden = true;
     E.loading = false;
     layoutStage();
@@ -1534,10 +1715,10 @@
       E.tlDirty = true;
     }).catch(() => {});
     loadAudio(token).then(() => {
-      if (token === AE.token) $("#ve-play").textContent = vid.paused ? "Play" : "Pause";
+      if (token === AE.token) playState(vid.paused ? "play" : "pause");
     }).catch((e) => {
       if (token !== AE.token) return;
-      $("#ve-play").textContent = "Play";
+      playState("play");
       AE.ready = true;                     // play on without sound rather than not at all
       toast(`The audio didn't load (${errText(e)}). Playing without it.`);
     });
