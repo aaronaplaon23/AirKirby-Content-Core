@@ -792,7 +792,11 @@
     refreshClips();
   }
 
-  const hasVideo = (c) => !!(c.manifest && !c.manifest.pc_only && c.manifest.twitch && c.manifest.twitch.vod_id);
+  // A clip plays from its YouTube upload once it's there, else its Twitch VOD.
+  const ytOf = (m) => (m && m.youtube && m.youtube.video_id ? m.youtube : null);
+  const twitchSynced = (m) => !!(m && m.twitch && Array.isArray(m.twitch.sync) && m.twitch.sync.length);
+  const hasVideo = (c) => !!(c.manifest && !c.manifest.pc_only
+    && (ytOf(c.manifest) || (c.manifest.twitch && c.manifest.twitch.vod_id)));
   const fmtWhen = (iso) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
   async function refreshClips() {
@@ -863,13 +867,14 @@
       c.created = m.created;
     } else if (m) {
       const wf = c.files["waveform.bin"];
-      const twitch = m.twitch && Array.isArray(m.twitch.sync) && m.twitch.sync.length;
+      const video = ytOf(m) || twitchSynced(m);
+      const recorded = (m.twitch && m.twitch.vod_start) || m.recorded;
       const complete = wf && wf.size === (m.waveform || {}).size;
       const stale = m.created && Date.now() - Date.parse(m.created) > 6 * 3600e3;
-      c.state = !twitch ? "old" : complete ? "ready" : stale ? "missing" : "uploading";
+      c.state = !video ? "old" : complete ? "ready" : stale ? "missing" : "uploading";
       c.name = stripExt(m.source_name) || c.id;
       c.duration = m.duration;
-      c.created = m.created;
+      c.created = recorded || m.created;      // newest stream first, not newest sent
     } else if (s) {
       c.state = s.state === "failed" ? "failed" : "processing";
       c.name = stripExt(s.source_name) || c.id;
@@ -887,8 +892,8 @@
     ready: { cls: "state-ready", text: () => "Ready" },
     processing: {
       cls: "state-busy",
-      text: (c) => (c.progress ? `Lining up on PC, ${Math.round(c.progress * 100)}%` : "Lining up on PC"),
-      hint: "The PC is still lining this clip up with its Twitch VOD.",
+      text: (c) => (c.progress ? `Getting ready on PC, ${Math.round(c.progress * 100)}%` : "Getting ready on PC"),
+      hint: "The PC is still drawing this clip's waveforms.",
     },
     uploading: {
       cls: "state-busy", text: () => "Syncing from PC",
@@ -967,9 +972,11 @@
   });
 
   /* ---------- marking workspace ---------- */
-  // The video plays from the Twitch VOD. Clip time is what the waveform,
-  // markers and Premiere use; VOD time is what the player uses. The manifest's
-  // sync map converts between them, stream drops included.
+  // The video plays from the clip's YouTube upload once Clip Catcher has put
+  // it there (the recording itself, so its time is the clip's time), and from
+  // the Twitch VOD until then. Clip time is what the waveform, markers and
+  // Premiere use; "VOD time" is what the player uses. S.sync converts between
+  // them: Twitch's line-up (stream drops included) or, on YouTube, none.
 
   const ov = $("#wave-overview");
   const dt = $("#wave-detail");
@@ -979,8 +986,11 @@
 
   const S = {
     clip: null,
-    vodId: null,
-    sync: [{ clip: 0, vod: 0 }],
+    vodId: null,                 // what the player plays: the YouTube id or the Twitch VOD id
+    sync: [{ clip: 0, vod: 0 }], // the player's line-up
+    yt: null,                    // {id, start} when it plays from YouTube
+    twSync: null,                // Twitch's line-up, for markers placed on Twitch's clock
+    twVodId: null,
     vodDuration: 0,
     streams: [],
     duration: 0,
@@ -1001,8 +1011,7 @@
   // Anchors [{clip, vod}]: from each anchor on, VOD = clip + (vod - clip) until
   // the next one. Time that only one side has (a stream drop, or VOD time the
   // clip lacks) snaps to the next anchor.
-  function clipToVod(c) {
-    const A = S.sync;
+  function anchorsToVod(A, c) {
     let k = 0;
     for (let i = 0; i < A.length; i++) if (A[i].clip <= c) k = i;
     let v = A[k].vod + (c - A[k].clip);
@@ -1010,8 +1019,7 @@
     return v;
   }
 
-  function vodToClip(v) {
-    const A = S.sync;
+  function anchorsToClip(A, v) {
     let k = 0;
     for (let i = 0; i < A.length; i++) if (A[i].vod <= v) k = i;
     let c = A[k].clip + (v - A[k].vod);
@@ -1019,16 +1027,42 @@
     return c;
   }
 
-  // Markers remember the VOD moment they were placed at, so a re-alignment on
-  // the PC moves them all with it. Markers placed in the clip editor on the PC
-  // are pinned to the recording itself ("clock": "clip"), which also covers
-  // stretches the VOD doesn't have.
+  const clipToVod = (c) => anchorsToVod(S.sync, c);
+  const vodToClip = (v) => anchorsToClip(S.sync, v);
+  const round3 = (x) => Math.round(x * 1000) / 1000;
+
+  // Markers placed on Twitch remember the VOD moment they were placed at, so a
+  // re-alignment on the PC moves them all with it. Markers placed in the clip
+  // editor, or here while it plays from YouTube, are pinned to the recording
+  // itself ("clock": "clip"), which also covers stretches the VOD doesn't have.
   const onClipClock = (m) => m.clock === "clip" || typeof m.vod_time !== "number";
-  const mClip = (m) => (onClipClock(m) ? m.timestamp : vodToClip(m.vod_time));
+  const mClip = (m) => (onClipClock(m) ? m.timestamp
+    : S.twSync ? anchorsToClip(S.twSync, m.vod_time) : m.timestamp);
+
+  // Where a marker placed or moved here at clip time c is pinned.
+  function pinMarker(m, c) {
+    if (S.yt) {
+      m.clock = "clip";
+      m.timestamp = round3(c);
+      // Twitch's moment too, when there's a line-up, like the clip editor does.
+      m.vod_time = S.twSync ? round3(anchorsToVod(S.twSync, c)) : null;
+      m.vod_id = S.twSync ? S.twVodId : null;
+    } else {
+      const v = round3(clipToVod(c));
+      delete m.clock;
+      m.vod_time = v;
+      m.vod_id = m.vod_id || S.vodId;
+      m.timestamp = round3(vodToClip(v));
+    }
+  }
 
   /* ---------- the video ---------- */
-  // Two players sit behind the same few functions (vodNow, playVideo,
+  // Three players sit behind the same few functions (vodNow, playVideo,
   // pauseVideo, seekVod, videoActive):
+  //  - YouTube: the clip's upload to the VOD channel, in YouTube's embedded
+  //    player (yt.js). Used whenever the clip has one: no line-up, and it
+  //    doesn't expire like a Twitch VOD. The two below are for the hours
+  //    before the upload lands.
   //  - Direct: the phone's own video player streams the VOD straight from
   //    Twitch's video servers, using links the PC saved in the manifest. It
   //    knows its position exactly, seeks at once (paused too) and draws
@@ -1038,8 +1072,9 @@
   //    clips sent before the links existed, other browsers, or a stream that
   //    won't load.
 
-  let mode = null;                 // what's playing this clip: "direct" or "twitch"
-  let playerPref = "direct";       // the sheet's choice; Direct whenever it can
+  let mode = null;                 // what's playing this clip: "youtube", "direct" or "twitch"
+  let playerPref = "direct";       // the sheet's choice for Twitch; Direct whenever it can
+  let YP = null;                   // the YouTube player (yt.js), in "youtube" mode
   const PLOG = [];                 // recent player events, for the Player check
 
   function plog(name) {
@@ -1067,15 +1102,32 @@
     destroyPlayer();
     // A recording can start before the stream went live (negative VOD time).
     at = clamp(Number(at) || 0, 0, S.vodDuration ? S.vodDuration - 0.5 : Infinity);
-    mode = playerPref === "direct" && !directBlocker() ? "direct" : "twitch";
-    if (mode === "direct") directCreate(at);
+    mode = S.yt ? "youtube" : playerPref === "direct" && !directBlocker() ? "direct" : "twitch";
+    if (mode === "youtube") youtubeCreate(at);
+    else if (mode === "direct") directCreate(at);
     else twitchCreate(at);
     renderSpeed();
+  }
+
+  function youtubeCreate(at) {
+    YP = window.MSYT.create($("#player"), S.yt.id, at, {
+      msg: videoMsg,
+      playing: (on) => { showPlaying(on); requestDraw(); },
+      hint: (on) => { $("#player-hint").hidden = !on; },
+      log: plog,
+      changed: requestDraw,
+    });
+    if (rate !== 1) YP.setRate(rate);
+    applyVolume();
   }
 
   function destroyPlayer() {
     clearTimeout(TP.hintTimer);
     stopFastWatch();
+    if (YP) {
+      YP.destroy();
+      YP = null;
+    }
     if (DV.el) {
       try {
         DV.el.pause();
@@ -1093,16 +1145,20 @@
     showPlaying(false);
   }
 
-  const vodNow = () => (mode === "direct" ? directNow() : twitchNow());
-  const videoActive = () => (mode === "direct" ? !!DV.el && !DV.el.paused : TP.playing || TP.starting);
+  const vodNow = () => (mode === "youtube" ? (YP ? YP.now() : 0) : mode === "direct" ? directNow() : twitchNow());
+  const videoActive = () => (mode === "youtube" ? !!YP && YP.active()
+    : mode === "direct" ? !!DV.el && !DV.el.paused : TP.playing || TP.starting);
 
   function playVideo() {
-    if (mode === "direct") directPlay();
+    if (mode === "youtube") { if (YP) YP.play(); }
+    else if (mode === "direct") directPlay();
     else if (mode === "twitch") twitchPlay();
   }
 
   function pauseVideo() {
-    if (mode === "direct") {
+    if (mode === "youtube") {
+      if (YP) YP.pause();
+    } else if (mode === "direct") {
       FW.pausedAt = performance.now();
       if (DV.el) DV.el.pause();
     } else if (mode === "twitch") {
@@ -1119,7 +1175,8 @@
   function seekVod(v, fast) {
     const end = S.vodDuration ? S.vodDuration - 0.5 : Infinity;
     v = clamp(Number(v) || 0, 0, end);
-    if (mode === "direct") directSeek(v, fast);
+    if (mode === "youtube") { if (YP) YP.seek(v); }
+    else if (mode === "direct") directSeek(v, fast);
     else if (mode === "twitch") twitchSeek(v);
     requestDraw();
   }
@@ -1580,7 +1637,9 @@
   function renderPlayerCheck() {
     const at = (x) => (typeof x === "number" && Number.isFinite(x) ? fmtTime(x, true) : "?");
     const lines = [];
-    if (mode === "direct" && DV.el) {
+    if (mode === "youtube" && YP) {
+      lines.push(...YP.check());
+    } else if (mode === "direct" && DV.el) {
       const v = DV.el;
       const st = v.error ? `error ${v.error.code}` : v.paused ? "paused" : v.readyState < 3 ? "loading" : "playing";
       lines.push(`Direct ${DV.src ? `${DV.src.height}p` : ""} · ${st} · loaded ${v.readyState}/4`);
@@ -1704,17 +1763,27 @@
       ul.append(li);
     }
     const blocker = directBlocker();
+    const yt = mode === "youtube";
+    // On YouTube there's one player and YouTube picks the quality itself.
+    $("#player-seg").hidden = yt;
+    $("#quality-seg").hidden = yt;
+    $("#quality-note").hidden = yt;
     for (const b of $$("[data-player]")) b.setAttribute("aria-pressed", String(b.dataset.player === mode));
     // A failed stream can be retried; no links or no HLS can't.
     $("[data-player='direct']").disabled = !!blocker && !DV.failed;
-    $("#player-note").textContent = mode === "direct"
-      ? "Direct plays the VOD in the phone's own player: exact time, nothing over the picture. Twitch is the backup."
-      : blocker || "Twitch's own player, the backup. Direct is more exact.";
+    $("#player-note").textContent = yt
+      ? "This stream is on YouTube, so it plays from there: the video is the recording itself (no lining up), "
+        + "and it doesn't expire like a Twitch VOD. YouTube picks the quality."
+      : mode === "direct"
+        ? "Direct plays the Twitch VOD in the phone's own player: exact time, nothing over the picture. Twitch is the backup. "
+          + "Once the stream is on YouTube it plays from there instead."
+        : blocker || "Twitch's own player, the backup. Direct is more exact.";
     for (const q of $$("[data-quality]")) q.setAttribute("aria-pressed", String(Number(q.dataset.quality) === S.quality));
-    $("#speed-note").textContent = mode !== "direct" ? "Speed works with the Direct player."
-      : topRate > 2 ? "Tap the speed button for 1x, your speed (hold it for 1.25x to 2x), then 4x."
-        : "Tops out at 2x on this phone: Safari only plays a stream faster than 2x when the stream has fast-forward "
-          + "tracks, and Twitch's VODs don't. The arrows by -10 and +10 skip the quiet parts instead.";
+    $("#speed-note").textContent = yt ? "Tap the speed button for 1x and your speed (hold it for 1.25x to 2x). YouTube's player stops at 2x."
+      : mode !== "direct" ? "Speed works with the Direct player."
+        : topRate > 2 ? "Tap the speed button for 1x, your speed (hold it for 1.25x to 2x), then 4x."
+          : "Tops out at 2x on this phone: Safari only plays a stream faster than 2x when the stream has fast-forward "
+            + "tracks, and Twitch's VODs don't. The arrows by -10 and +10 skip the quiet parts instead.";
     $("#speed-retry").hidden = mode !== "direct" || topRate > 2;
     renderTalkCount();
     renderPlayerCheck();
@@ -1757,11 +1826,13 @@
     });
   }
 
+  // Where each clip was left, in clip time (the player can change from Twitch
+  // to YouTube between visits). Older saves are in Twitch VOD time.
   function savePos() {
     if (!S.clip || !mode) return;
-    const all = store.get("ms.vodpos", {}) || {};
-    all[S.clip.id] = Math.round((S.dragClip != null ? clipToVod(S.dragClip) : vodNow()) * 10) / 10;
-    store.set("ms.vodpos", all);
+    const all = store.get("ms.clippos", {}) || {};
+    all[S.clip.id] = Math.round(now() * 10) / 10;
+    store.set("ms.clippos", all);
   }
 
   // What the marking and script screens share: the clip's clock, its markers,
@@ -1770,12 +1841,27 @@
   function enterClip(c, screen) {
     const token = ++S.openToken;
     const tw = (c.manifest && c.manifest.twitch) || {};
+    const yt = ytOf(c.manifest);
     S.clip = c;
-    S.vodId = tw.vod_id || null;
-    S.sync = Array.isArray(tw.sync) && tw.sync.length ? tw.sync : [{ clip: 0, vod: tw.start || 0 }];
-    S.vodDuration = tw.vod_duration || 0;
-    S.streams = (Array.isArray(tw.streams) ? tw.streams : [])
-      .filter((s) => s && typeof s.url === "string" && /^https:\/\//.test(s.url) && s.height > 0);
+    S.twSync = Array.isArray(tw.sync) && tw.sync.length ? tw.sync : null;
+    S.twVodId = tw.vod_id || null;
+    if (yt) {
+      // The upload is the recording: same clock (start is kept for a video
+      // that ever gets something added in front).
+      const start = Number(yt.start) || 0;
+      S.yt = { id: String(yt.video_id), start };
+      S.vodId = S.yt.id;
+      S.sync = [{ clip: 0, vod: start }];
+      S.vodDuration = (c.duration || 0) + start;
+      S.streams = [];
+    } else {
+      S.yt = null;
+      S.vodId = tw.vod_id || null;
+      S.sync = S.twSync || [{ clip: 0, vod: tw.start || 0 }];
+      S.vodDuration = tw.vod_duration || 0;
+      S.streams = (Array.isArray(tw.streams) ? tw.streams : [])
+        .filter((s) => s && typeof s.url === "string" && /^https:\/\//.test(s.url) && s.height > 0);
+    }
     DV.failed = null;
     vzReset();
     S.markers = [];
@@ -1792,8 +1878,12 @@
   }
 
   function startClipVideo(c) {
-    const saved = (store.get("ms.vodpos", {}) || {})[c.id];
-    startPlayer(typeof saved === "number" ? saved : clipToVod(0));
+    let pos = (store.get("ms.clippos", {}) || {})[c.id];
+    if (typeof pos !== "number") {
+      const old = (store.get("ms.vodpos", {}) || {})[c.id];         // Twitch VOD time
+      pos = typeof old === "number" ? anchorsToClip(S.twSync || [{ clip: 0, vod: 0 }], old) : 0;
+    }
+    startPlayer(clipToVod(clamp(pos, 0, S.duration || Infinity)));
   }
 
   async function loadClipMarkers(c, token) {
@@ -2279,7 +2369,15 @@
   let speedPress = null;
   let speedSwallow = false;
 
+  // What the speed button can do with this player: YouTube's stops at 2x.
+  const speedOn = () => mode === "direct" || mode === "youtube";
+  const topNow = () => (mode === "youtube" ? Math.min(topRate, window.MSYT.MAX_RATE) : topRate);
+
   function applyRate() {
+    if (mode === "youtube") {
+      if (YP) YP.setRate(rate);
+      return;
+    }
     if (!DV.el) return;
     try {
       DV.el.defaultPlaybackRate = rate;        // survives a reload (quality change)
@@ -2294,7 +2392,11 @@
   }
 
   function renderSpeed() {
-    const on = mode === "direct";
+    const on = speedOn();
+    if (mode === "youtube" && rate > topNow()) {
+      rate = topNow();                   // came from 4x on the Direct player
+      applyRate();
+    }
     speedBtn.textContent = `${on ? rate : 1}x`;
     speedBtn.classList.toggle("on", on && rate !== 1);
     speedBtn.classList.toggle("off", !on);
@@ -2396,7 +2498,7 @@
   }
 
   speedBtn.addEventListener("pointerdown", (e) => {
-    if (mode !== "direct") return;
+    if (!speedOn()) return;
     try { speedBtn.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     const press = { id: e.pointerId, menu: false };
     press.hold = setTimeout(() => {
@@ -2434,11 +2536,12 @@
       speedSwallow = false;
       return;
     }
-    if (mode !== "direct") {
+    if (!speedOn()) {
       toast("Speed works with the Direct player (the gear button, Video player).");
       return;
     }
-    setRate(rate === 1 ? altRate : rate < topRate ? topRate : 1);
+    const top = topNow();
+    setRate(rate === 1 ? altRate : rate < top ? top : 1);
     checkFast();
   });
 
@@ -2484,7 +2587,9 @@
   function applyVolume() {
     renderVolume();
     const gain = canSetVolume() ? VOL.v * VOL.v : 1;
-    if (mode === "twitch") {
+    if (mode === "youtube") {
+      if (YP) YP.setVolume(gain, VOL.muted);
+    } else if (mode === "twitch") {
       try {
         TP.player.setVolume(gain);
         TP.player.setMuted(VOL.muted);
@@ -2825,7 +2930,7 @@
     requestDraw();
     clearTimeout(SCRUB.timer);
     const t = performance.now();
-    if (t - SCRUB.last > (mode === "direct" ? 120 : 450)) {
+    if (t - SCRUB.last > (mode === "direct" ? 120 : mode === "youtube" ? 300 : 450)) {
       SCRUB.last = t;
       seekVod(clipToVod(S.dragClip), true);
     } else {
@@ -2921,13 +3026,10 @@
     requestDraw();
   }
 
-  // Moved on the phone: back on the VOD clock, whoever placed it.
+  // Moved on the phone: onto the clock of what's playing (Twitch's VOD, or the
+  // recording's own on YouTube), whoever placed it.
   function placeMarker(m, c) {
-    const v = Math.round(clipToVod(c) * 1000) / 1000;
-    delete m.clock;
-    m.vod_time = v;
-    m.vod_id = m.vod_id || S.vodId;
-    m.timestamp = Math.round(vodToClip(v) * 1000) / 1000;
+    pinMarker(m, c);
     persistMarker(m);
   }
 
@@ -2949,6 +3051,7 @@
           if (before.had) Object.assign(m, { vod_time: before.vod_time, vod_id: before.vod_id });
           else delete m.vod_time;
           if (before.clock) m.clock = before.clock;
+          else delete m.clock;
           m.timestamp = before.timestamp;
           persistMarker(m);
           if (S.clip && S.clip.id === m.clip_id) {
@@ -3238,7 +3341,8 @@
 
   const newId = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const sortMarkers = () => S.markers.sort((a, b) => mClip(a) - mClip(b));
-  const seekMarker = (m) => (onClipClock(m) ? seekClip(m.timestamp) : seekVod(m.vod_time));
+  // A Twitch-clock marker goes straight to its VOD moment while Twitch plays.
+  const seekMarker = (m) => (!S.yt && !onClipClock(m) ? seekVod(m.vod_time) : seekClip(mClip(m)));
 
   async function loadMarkers(c) {
     S.markersError = null;
@@ -3441,15 +3545,20 @@
 
   $("#add").addEventListener("click", () => {
     if (!S.clip) return;
-    const v = Math.round((S.dragClip != null ? clipToVod(S.dragClip) : vodNow()) * 1000) / 1000;
+    const at = S.yt ? now() : null;
     const resume = videoActive();
     pauseVideo();
     const stamp = new Date().toISOString();
     const m = {
-      version: 3, id: newId(), clip_id: S.clip.id, vod_id: S.vodId, vod_time: v,
-      timestamp: Math.round(vodToClip(v) * 1000) / 1000,
+      version: 3, id: newId(), clip_id: S.clip.id, vod_id: S.vodId, vod_time: null, timestamp: 0,
       note: "", tags: [], tag: null, tag_suffix: null, created: stamp, updated: stamp,
     };
+    if (S.yt) pinMarker(m, at);
+    else {
+      // Twitch: the exact VOD moment, as before.
+      m.vod_time = round3(S.dragClip != null ? clipToVod(S.dragClip) : vodNow());
+      m.timestamp = round3(vodToClip(m.vod_time));
+    }
     S.markers.push(m);
     sortMarkers();
     persistMarker(m);
@@ -4272,7 +4381,7 @@
 
   function init() {
     if (CFG.debug) {   // automated tests only
-      window.__ms = { TP, DV, S, VZ, VOL, SCR, FW, talk, vodNow, now, mRegion, mode: () => mode, rate: () => rate,
+      window.__ms = { TP, DV, S, VZ, VOL, SCR, FW, talk, vodNow, now, mRegion, mClip, mode: () => mode, rate: () => rate, yp: () => YP,
         topRate: () => topRate, tags: () => tags, syncOpenClip, jumpTalk, current: () => current };
     }
     const z = store.get("ms.zoom", 30);

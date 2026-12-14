@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://player.twitch.tv; frame-src https://player.twitch.tv https://embed.twitch.tv; style-src 'self'; img-src 'self' data: blob:; media-src https://*.cloudfront.net https://*.twitch.tv https://*.ttvnw.net https://*.dropboxusercontent.com; connect-src https://api.dropboxapi.com https://content.dropboxapi.com https://*.dropboxusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://player.twitch.tv https://www.youtube.com; frame-src https://player.twitch.tv https://embed.twitch.tv https://www.youtube.com; style-src 'self'; img-src 'self' data: blob:; media-src https://*.cloudfront.net https://*.twitch.tv https://*.ttvnw.net https://*.dropboxusercontent.com; connect-src https://api.dropboxapi.com https://content.dropboxapi.com https://*.dropboxusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="theme-color" content="#0e1014">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="stylesheet" href="desk.css?v=1">
@@ -88,7 +88,7 @@
       <div class="video-box">
         <div id="player" class="player"></div>
         <div id="video-msg" class="video-msg" hidden></div>
-        <div id="player-hint" class="video-msg hint" hidden>Twitch is waiting for a click on its own player. Click the video once, then use the controls here.</div>
+        <div id="player-hint" class="video-msg hint" hidden>The player is waiting for a click on the video itself. Click the video once, then use the controls here.</div>
       </div>
       <div class="transport">
         <button id="play" class="btn primary play" type="button" title="Play / pause (Space)">Play</button>
@@ -188,6 +188,7 @@
 
 <script src="config.js"></script>
 <script src="https://player.twitch.tv/js/embed/v1.js"></script>
-<script src="desk.js?v=1"></script>
+<script src="yt.js?v=1"></script>
+<script src="desk.js?v=2"></script>
 </body>
 </html>
