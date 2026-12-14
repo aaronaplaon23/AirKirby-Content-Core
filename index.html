@@ -8,19 +8,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Markers">
+<meta name="apple-mobile-web-app-title" content="Content Core">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=202612141151">
-<title>Marker Sync</title>
+<link rel="stylesheet" href="style.css?v=202612141200">
+<title>AirKirby Content Core</title>
 </head>
 <body>
 
 <!-- Setup: no app key configured -->
 <section id="screen-setup" class="screen center-screen" hidden>
   <div class="setup-card">
-    <h1>Marker Sync</h1>
+    <h1>AirKirby Content Core</h1>
     <p class="muted">No Dropbox app key yet. Put it in <code>config.js</code> and redeploy.</p>
   </div>
 </section>
@@ -28,7 +28,7 @@
 <!-- Connect Dropbox (one time) -->
 <section id="screen-connect" class="screen center-screen" hidden>
   <div class="setup-card">
-    <h1>Marker Sync</h1>
+    <h1>AirKirby Content Core</h1>
     <p class="muted">Mark clips on your phone, and they land in Premiere. Connect Dropbox once to get started.</p>
     <ol class="steps">
       <li>
@@ -50,7 +50,7 @@
 <!-- Home: pick what you're working on -->
 <section id="screen-home" class="screen" hidden>
   <header class="bar">
-    <h1 class="bar-title">Clip Editor</h1>
+    <h1 class="bar-title">Content Core</h1>
   </header>
   <div class="home">
     <p class="muted home-sub">What are you working on?</p>
@@ -270,7 +270,7 @@
   <div id="vl-list" class="vl-list"></div>
   <div id="vl-empty" class="oc-empty" hidden>
     <p class="oc-empty-title">No clips to edit</p>
-    <p>Clips you cut into the PC's Stage 1 folder show up here, the same ones as the clip editor's <b>Edit</b> tab.</p>
+    <p>Clips you cut into the PC's Stage 1 folder show up here, the same ones as the <b>Edit</b> tab in Content Core on the PC.</p>
   </div>
   <footer class="oc-foot">
     <span id="vl-pc" class="pc-status"></span>
@@ -390,7 +390,7 @@
       <ul id="ve-presets" class="ve-presets"></ul>
       <button id="ve-preset-save" class="oc-btn oc-btn-block" type="button"><span data-icon="plus"></span>Save this look as a preset</button>
       <p id="ve-preset-note" class="oc-note"></p>
-      <p class="oc-note">The same presets as the clip editor on the PC. A preset is the whole look: layout, crops and audio.</p>
+      <p class="oc-note">The same presets as Content Core on the PC. A preset is the whole look: layout, crops and audio.</p>
     </div>
     <div class="ve-pane" data-pane="export" hidden>
       <div id="ve-summary" class="ve-summary"></div>
@@ -514,10 +514,10 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="config.js?v=202612141151"></script>
+<script src="config.js?v=202612141200"></script>
 <script src="https://player.twitch.tv/js/embed/v1.js"></script>
-<script src="app.js?v=202612141151"></script>
-<script src="edit.js?v=202612141151"></script>
-<script src="recordings.js?v=202612141151"></script>
+<script src="app.js?v=202612141200"></script>
+<script src="edit.js?v=202612141200"></script>
+<script src="recordings.js?v=202612141200"></script>
 </body>
 </html>

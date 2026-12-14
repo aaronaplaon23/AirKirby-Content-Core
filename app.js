@@ -894,14 +894,14 @@
       cls: "state-busy", text: () => "Syncing from PC",
       hint: "Dropbox is still bringing over the waveform from the PC.",
     },
-    failed: { cls: "state-failed", text: () => "Failed on PC", hint: "The PC couldn't line this clip up. See the clip editor's Phone tab." },
+    failed: { cls: "state-failed", text: () => "Failed on PC", hint: "The PC couldn't line this clip up. See Content Core on the PC." },
     missing: {
       cls: "state-failed", text: () => "Waveform missing",
-      hint: "This clip's waveform isn't in Dropbox. Send it again from the clip editor; its markers are still saved.",
+      hint: "This clip's waveform isn't in Dropbox. Send it again from Content Core on the PC; its markers are still saved.",
     },
     old: {
       cls: "state-failed", text: () => "Send again from the PC",
-      hint: "This clip was made by the old phone-copy version. Open the clip editor's Phone tab and send it again.",
+      hint: "This clip was made by the old phone-copy version. Send it again from Content Core on the PC.",
     },
   };
 
@@ -914,8 +914,8 @@
     const shown = clips.filter((c) => script || c.state !== "pc" || c.live);
     $("#clips-empty").hidden = !clipsLoaded || shown.length > 0;
     $("#clips-empty-text").replaceChildren(...(script
-      ? ["Mark a clip here or in the clip editor's ", el("b", null, "Markers"), " tab on the PC, and it shows up here."]
-      : ["On the PC, open the clip editor's ", el("b", null, "Phone"), " tab and add a clip. It shows up here a minute or two later."]));
+      ? ["Mark a clip here or in Content Core's ", el("b", null, "Markers"), " tab on the PC, and it shows up here."]
+      : ["On the PC, open Content Core's ", el("b", null, "Phone"), " tab and add a clip. It shows up here a minute or two later."]));
     for (const c of shown) {
       const st = CLIP_STATES[c.state] || CLIP_STATES.missing;
       const card = button("clip-card", null, () => {

@@ -526,7 +526,7 @@
     const c = card("Markers");
     const m = r.marks;
     if (m == null) {
-      c.append(line("The PC couldn't read Marker Sync."));
+      c.append(line("The PC couldn't read the marker folder."));
       return c;
     }
     if (!m.clip_id) {

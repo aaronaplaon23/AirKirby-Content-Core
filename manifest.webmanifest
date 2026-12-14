@@ -1,6 +1,6 @@
 {
-  "name": "Marker Sync",
-  "short_name": "Markers",
+  "name": "AirKirby Content Core",
+  "short_name": "Content Core",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

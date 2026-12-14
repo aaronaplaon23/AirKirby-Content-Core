@@ -160,7 +160,7 @@
   function pcLine() {
     const d = ST.doc;
     if (!d) {
-      if (ST.err === "none") return { cls: "off", text: "The PC hasn't set up phone editing yet. It does once the clip editor's worker restarts on the PC." };
+      if (ST.err === "none") return { cls: "off", text: "The PC hasn't set up phone editing yet. It does once Content Core's worker restarts on the PC." };
       return { cls: "off", text: ST.err || "Loading" };
     }
     if (!pcOn()) return { cls: "off", text: `The PC is off or asleep. It last checked in ${ago(pcAge())}.` };
