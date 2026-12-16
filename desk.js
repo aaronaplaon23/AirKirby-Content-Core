@@ -940,6 +940,8 @@
       sendSel: new Set(), sendSeen: new Set(), sendPrimed: false,
     });
     S.view = { start: 0, span: S.duration || 600 };
+    Object.assign(TRS, { data: null, clipId: null });
+    renderTranscript();
     show("screen-work");
     $("#work-title").textContent = c.name;
     const days = c.vodEnds ? Math.floor((c.vodEnds - Date.now()) / 86400e3) : null;
@@ -960,7 +962,7 @@
     S.view = { start: 0, span: Math.min(S.duration || 600, 600) };
     centerOn(pos);
     try {
-      await Promise.all([loadMarkers(), loadWaves(token), loadPcState()]);
+      await Promise.all([loadMarkers(), loadWaves(token), loadPcState(), loadTranscript()]);
     } catch (e) {
       if (e instanceof AuthError) return needSignIn();
       toast(errText(e));
@@ -994,7 +996,9 @@
     if (current !== "screen-work") return;
     if (!document.hidden) {
       try {
-        await Promise.all([loadMarkers(true), loadPcState()]);
+        // The transcript: checked once a minute (it's written once, a while after the stream).
+        const trDue = Date.now() - TRS.checkedAt > 60000;
+        await Promise.all([loadMarkers(true), loadPcState(), trDue ? loadTranscript() : null]);
         if (token !== S.open) return;
         renderMarkers();
         renderSendList();
@@ -1252,7 +1256,9 @@
     for (const b of $$(".tab")) b.classList.toggle("on", b.dataset.tab === t);
     $("#tab-markers").hidden = t !== "markers";
     $("#tab-clips").hidden = t !== "clips";
+    $("#tab-tr").hidden = t !== "tr";
     if (t === "clips") renderSendList();
+    if (t === "tr") trTick(true);          // a hidden list can't scroll to the line
   }
   for (const b of $$(".tab")) b.addEventListener("click", () => setTab(b.dataset.tab));
 
@@ -1323,6 +1329,219 @@
     nearId = best;
     for (const li of $$("#markers .mrow")) li.classList.toggle("near", li.dataset.id === nearId);
   }
+
+  /* ---------- transcript ----------
+     What was said on Aaron's mic and on voice chat, made by Whisper on his PC
+     after each stream; Clip Catcher puts a copy in the clip's folder
+     (transcript.json, times on the recording's clock). Both tracks together
+     by time, or one; Find narrows the list; the line being said is lit and,
+     with Follow, kept in view (scrolling yourself leaves it alone for 3 s).
+     A click plays the line; its flag makes a marker there with what was said
+     as the note. The same panel as the clip editor's. */
+
+  const TR_FLAG = `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 14V2.5h7.5L9.7 5.5l1.8 3H4" ` +
+    `fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  const TRS = {
+    data: null,        // transcript.json, or {missing: true}
+    clipId: null,
+    items: [],         // the lines on show: {a, b, text, who}, by time
+    starts: [],
+    now: -1,
+    pick: null,        // the line just clicked ({i, from, at}), lit through its lead-in
+    who: ["both", "mic", "vc"].includes(store.get("trWho")) ? store.get("trWho") : "both",
+    find: "",
+    userAt: 0,
+    checkedAt: 0,
+  };
+  $("#tr-follow").checked = store.get("trFollow", true) !== false;
+
+  const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  async function loadTranscript() {
+    const c = S.clip;
+    if (!c) return;
+    TRS.checkedAt = Date.now();
+    let t = null;
+    try {
+      t = await readJsonAt(`${c.folder}/transcript.json`);
+    } catch (e) {
+      if (e instanceof AuthError) throw e;
+      if (!notFound(e)) return;            // offline for a moment: the next poll tries again
+    }
+    if (c !== S.clip) return;
+    const fresh = t && t.tracks ? t : { missing: true };
+    if (TRS.clipId === c.id && TRS.data && !TRS.data.missing && fresh.made_at === TRS.data.made_at) return;
+    TRS.clipId = c.id;
+    TRS.data = fresh;
+    renderTranscript();
+  }
+
+  function trItems() {
+    const tracks = (TRS.data && TRS.data.tracks) || {};
+    const out = [];
+    for (const who of ["mic", "vc"]) {
+      if (TRS.who !== "both" && TRS.who !== who) continue;
+      for (const [a, b, text] of (tracks[who] && tracks[who].lines) || []) out.push({ a, b, text, who });
+    }
+    out.sort((x, y) => x.a - y.a);
+    const q = TRS.find.trim().toLowerCase();
+    return q ? out.filter((x) => x.text.toLowerCase().includes(q)) : out;
+  }
+
+  function trMarkup(text) {
+    const q = TRS.find.trim();
+    if (!q) return escHtml(text);
+    const low = text.toLowerCase();
+    const ql = q.toLowerCase();
+    let html = "";
+    let at = 0;
+    for (let i = low.indexOf(ql); i >= 0; i = low.indexOf(ql, at)) {
+      html += escHtml(text.slice(at, i)) + `<mark>${escHtml(text.slice(i, i + q.length))}</mark>`;
+      at = i + q.length;
+    }
+    return html + escHtml(text.slice(at));
+  }
+
+  function renderTranscript() {
+    const ul = $("#tr-list");
+    for (const b of $$("#tr-who button")) b.classList.toggle("on", b.dataset.who === TRS.who);
+    TRS.items = [];
+    TRS.starts = [];
+    TRS.now = -1;
+    TRS.pick = null;
+    $("#tr-count").textContent = "";
+    const d = TRS.data;
+    const ready = d && d.tracks;
+    $("#tr-find").disabled = !ready;
+    const note = (text) => ul.replaceChildren(el("li", "empty", text));
+    if (!d) return note("Loading the transcript…");
+    if (!ready) {
+      return note("No transcript for this stream yet. Aaron's PC writes one a little while after each stream, " +
+        "and it shows up here on its own.");
+    }
+    TRS.items = trItems();
+    TRS.starts = TRS.items.map((x) => x.a);
+    const count = (k) => ((d.tracks[k] && d.tracks[k].lines) || []).length;
+    const total = TRS.who === "both" ? count("mic") + count("vc") : count(TRS.who);
+    $("#tr-count").textContent = TRS.find.trim() ? `${TRS.items.length.toLocaleString()} of ${total.toLocaleString()} lines`
+      : `${total.toLocaleString()} lines`;
+    if (!TRS.items.length) {
+      return note(TRS.find.trim() ? `Nothing said with "${TRS.find.trim()}" in it.`
+        : TRS.who === "vc" ? "Nobody said anything on voice chat in this stream."
+          : TRS.who === "mic" ? "Nothing on the mic in this stream." : "Nothing said in this stream.");
+    }
+    const both = TRS.who === "both";
+    // One string: a long stream is a few thousand lines.
+    ul.innerHTML = TRS.items.map((x, i) =>
+      `<li class="tr-line who-${x.who}" data-i="${i}">` +
+      `<span class="t">${fmtTime(x.a)}</span>` +
+      (both ? `<span class="who">${x.who === "vc" ? "VC" : "MIC"}</span>` : "") +
+      `<span class="x">${trMarkup(x.text)}</span>` +
+      `<button type="button" class="mk" tabindex="-1" title="Make this line a marker" aria-label="Make a marker">${TR_FLAG}</button>` +
+      `</li>`).join("");
+    trTick(true);
+  }
+
+  // The last line that starts at or before t.
+  function trIndexAt(t) {
+    let lo = 0;
+    let hi = TRS.starts.length - 1;
+    let at = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (TRS.starts[mid] <= t + 0.05) { at = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    return at;
+  }
+
+  function trTick(jump) {
+    if (!TRS.items.length || !S.clip || S.tab !== "tr") return;
+    const t = now();
+    let i = trIndexAt(t);
+    if (TRS.pick) {
+      if (t >= TRS.pick.from - 0.1 && t < TRS.pick.at + 0.05) i = TRS.pick.i;
+      else if (!videoActive() && Math.abs(t - TRS.pick.from) < 0.6) i = TRS.pick.i;   // the seek hasn't landed yet
+      else TRS.pick = null;
+    }
+    const ul = $("#tr-list");
+    if (i !== TRS.now) {
+      const old = ul.querySelector(".tr-line.now");
+      if (old) old.classList.remove("now", "past");
+      TRS.now = i;
+    }
+    const row = i >= 0 ? ul.children[i] : null;
+    if (!row) return;
+    row.classList.add("now");
+    row.classList.toggle("past", t > TRS.items[i].b + 0.3);
+    if ($("#tr-follow").checked && (jump || Date.now() - TRS.userAt > 3000)) {
+      const top = row.offsetTop - ul.offsetTop;
+      if (top < ul.scrollTop + ul.clientHeight * 0.15 || top > ul.scrollTop + ul.clientHeight * 0.7) {
+        ul.scrollTop = Math.max(0, top - ul.clientHeight * 0.3);
+      }
+    }
+  }
+
+  // A line into a marker: at the line's start, what was said as its note.
+  function trMarker(x) {
+    if (!S.clip) return;
+    const stamp = new Date().toISOString();
+    const note = `${x.who === "vc" ? "VC: " : ""}"${x.text}"`;
+    const m = {
+      version: 3, id: newId("m"), clip_id: S.clip.id, vod_id: S.vodId, vod_time: null, timestamp: 0,
+      note, tags: [], tag: null, tag_suffix: null, created: stamp, updated: stamp, by: "desk",
+    };
+    pinMarker(m, clamp(x.a, 0, S.duration || x.a));   // on the clock of what's playing, like M
+    S.markers.push(m);
+    sortMarkers();
+    persist(m);
+    pick(m);
+    renderSendList();
+    toast(`Marker at ${fmtTime(mClip(m))}: ${note}`, { label: "Undo", run: () => deleteMarker(m) });
+  }
+
+  $("#tr-list").addEventListener("click", (ev) => {
+    const row = ev.target.closest(".tr-line");
+    if (!row) return;
+    const x = TRS.items[Number(row.dataset.i)];
+    if (!x) return;
+    if (ev.target.closest(".mk")) { trMarker(x); return; }
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed && row.contains(sel.anchorNode)) return;   // selecting text to copy, not a click
+    TRS.userAt = 0;
+    const from = Math.max(0, x.a - 0.25);       // a beat before, so the first word isn't cut off
+    TRS.pick = { i: Number(row.dataset.i), from, at: x.a };
+    seekClip(from);
+    if (!videoActive()) playVideo();
+    trTick(true);
+  });
+  for (const ev of ["wheel", "pointerdown", "touchstart", "keydown"]) {
+    $("#tr-list").addEventListener(ev, () => { TRS.userAt = Date.now(); }, { passive: true });
+  }
+  $("#tr-who").addEventListener("click", (ev) => {
+    const b = ev.target.closest("button[data-who]");
+    if (!b || b.dataset.who === TRS.who) return;
+    TRS.who = b.dataset.who;
+    store.set("trWho", TRS.who);
+    renderTranscript();
+  });
+  $("#tr-follow").addEventListener("change", () => {
+    store.set("trFollow", $("#tr-follow").checked);
+    TRS.userAt = 0;
+    trTick(true);
+  });
+  let trFindTimer = 0;
+  $("#tr-find").addEventListener("input", () => {
+    clearTimeout(trFindTimer);
+    trFindTimer = setTimeout(() => { TRS.find = $("#tr-find").value; renderTranscript(); }, 150);
+  });
+  $("#tr-find").addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && $("#tr-find").value) {
+      ev.stopPropagation();
+      $("#tr-find").value = "";
+      TRS.find = "";
+      renderTranscript();
+    }
+  });
 
   // Clips tab: markers with a clip, ticked to send. New ones (never asked
   // for, or changed since) start ticked.
@@ -2015,6 +2234,7 @@
     }
     $("#time").textContent = fmtTime(t, true);
     updateNear(t);
+    trTick();
     drawTimeline(t);
     drawOverview(t);
     if (performance.now() - lastSaved > 5000) {
@@ -2468,5 +2688,25 @@
   else {
     outbox.flush();
     showList();
+  }
+  /* ---------- the menu (top left): Streams here, Editor in acc/ ---------- */
+
+  {
+    const menu = $("#nav-menu");
+    const close = () => { menu.hidden = true; };
+    for (const b of $$("[data-menu]")) {
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!menu.hidden) return close();
+        const r = b.getBoundingClientRect();
+        menu.style.left = `${r.left}px`;
+        menu.style.top = `${r.bottom + 6}px`;
+        menu.hidden = false;
+      });
+    }
+    document.addEventListener("click", (e) => { if (!menu.contains(e.target)) close(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !menu.hidden) { e.stopPropagation(); close(); }
+    }, true);
   }
 })();

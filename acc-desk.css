@@ -1,0 +1,34 @@
+/* The desk Editor (acc-desk.js): ACC's own styles, plus the Editor list and
+   the few controls that only work on Aaron's PC hidden. */
+
+/* Only on Aaron's PC: settings, the export queue, opening folders, joining clips. */
+.desk #settingsBtn, .desk #sqAddClip,
+.desk #liveQueueAdd, .desk #liveQueueRun, .desk #liveQueue,
+.desk #liveFolderBtn { display: none !important; }
+
+.dk-signin { padding: 40px 0; color: var(--dim); font-size: 15px; }
+.dk-signin a { color: var(--accent-hi); }
+
+/* Aaron's PC: on (green) or off (dim). */
+.dk-pc { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; font-size: 13px; color: var(--dim); }
+.dk-pc .dk-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); flex: none; }
+.dk-pc.on { color: var(--text); }
+.dk-pc.on .dk-dot { background: var(--ok); box-shadow: 0 0 0 3px rgba(56, 211, 159, .18); }
+
+/* The drop zone; the whole screen lights up while a file is dragged over it. */
+.dk-drop { display: block; padding: 22px; margin-bottom: 18px; border: 1.5px dashed var(--line); border-radius: 12px;
+  background: var(--panel); text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+.dk-drop:hover { border-color: var(--accent); }
+.dk-drop-big { font-size: 15px; font-weight: 700; }
+.dk-drop-small { font-size: 12.5px; margin-top: 4px; }
+#screen-clips.dk-over .dk-drop { border-color: var(--accent-hi); background: rgba(145, 71, 255, .12); }
+
+.dk-group { margin-bottom: 18px; }
+.dk-empty { padding: 10px 12px; font-size: 13px; }
+.dk-state { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12.5px; }
+.dk-bad { color: var(--err); font-size: 12.5px; }
+.dk-cap { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* The desk's rows: name, size, state (room for a progress bar), buttons. */
+.desk #cutList .clip-line { grid-template-columns: minmax(160px, 1fr) 110px minmax(240px, auto) auto; }
+.dk-bar { width: 140px; height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; flex: none; }
+.dk-fill { height: 100%; background: var(--accent); transition: width .3s; }

@@ -197,6 +197,30 @@ h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacin
 .swatch { width: 20px; height: 20px; border-radius: 50%; background: var(--c); border: 2px solid transparent; cursor: pointer; }
 .swatch[aria-checked="true"] { border-color: #fff; }
 
+/* Transcript tab: what was said, mic in the mic lane's yellow, voice chat in
+   its green (the clip editor's transcript panel, carried over). The list
+   scrolls under fixed controls. */
+.tr-tab { display: flex; flex-direction: column; overflow: hidden; }
+.tr-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex: none; }
+.tr-who button { padding: 4px 9px; }
+.tr-find { flex: none; width: 100%; margin-bottom: 8px; }
+.tr-list { list-style: none; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
+.tr-line { --wc: var(--t-mic); position: relative; display: flex; gap: 8px; align-items: baseline;
+  padding: 4px 34px 4px 8px; border-left: 3px solid transparent; border-radius: 6px; font-size: 13.5px; cursor: pointer; }
+.tr-line.who-vc { --wc: var(--t-vc); }
+.tr-line:hover { background: var(--panel-2); }
+.tr-line .t { flex: none; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--wc); }
+.tr-line .who { flex: none; font-size: 10.5px; font-weight: 800; letter-spacing: .4px; color: var(--wc); }
+.tr-line .x { min-width: 0; overflow-wrap: anywhere; }
+.tr-line mark { background: rgba(255, 209, 102, .3); color: inherit; border-radius: 2px; }
+.tr-line.now { border-left-color: var(--wc); background: rgba(145, 71, 255, .16); }
+.tr-line.now.past { background: transparent; }
+.tr-line .mk { display: none; position: absolute; right: 5px; top: 3px; width: 24px; height: 22px; border: 0; border-radius: 5px;
+  background: var(--panel-2); color: var(--dim); cursor: pointer; align-items: center; justify-content: center; }
+.tr-line:hover .mk { display: inline-flex; }
+.tr-line .mk:hover { color: var(--text); background: var(--accent); }
+.tr-list .empty { margin: auto 0; padding: 18px 8px; text-align: center; color: var(--dim); font-size: 13px; cursor: default; }
+
 .mlist { list-style: none; display: grid; gap: 2px; }
 .mrow {
   display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px; align-items: center;
@@ -238,3 +262,18 @@ h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacin
   display: flex; gap: 12px; align-items: center; box-shadow: 0 8px 30px rgba(0, 0, 0, .5); max-width: 90vw;
 }
 .toast button { color: var(--accent-hi); background: none; border: 0; font: 700 13px inherit; font-family: inherit; cursor: pointer; }
+
+/* The menu (top left): Streams (this page) and Editor (acc/, ACC's timeline editor). */
+.menu-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex: none;
+  border: 0; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; }
+.menu-btn:hover { background: var(--panel-2); }
+.menu-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.nav-menu { position: fixed; z-index: 50; min-width: 220px; padding: 6px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 7px; color: var(--text);
+  text-decoration: none; font-weight: 600; font-size: 14px; }
+.nav-item:hover { background: var(--panel-2); }
+.nav-item.on { color: var(--accent-hi); }
+.nav-item .small { margin-left: auto; font-weight: 400; }
+.nav-item svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; }

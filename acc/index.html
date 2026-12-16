@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirKirby Content Core · Editor</title>
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="stylesheet" href="style.css?v=202612160201">
+<link rel="stylesheet" href="../acc-desk.css?v=202612160201">
+</head>
+<body>
+
+<header>
+  <button id="menuBtn" class="icon-btn" aria-label="Open menu" aria-controls="drawer" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+  </button>
+  <div class="brand">AIRKIRBY <span>CONTENT CORE</span></div>
+  <div id="crumb"></div>
+  <button id="settingsBtn" class="icon-btn" aria-label="Settings" title="Settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+  </button>
+</header>
+
+<!-- The menu: slides out from the left, over whatever screen is open. The
+     close button sits exactly where the menu button was. -->
+<div id="drawerScrim" class="drawer-scrim" hidden></div>
+<nav id="drawer" class="drawer" aria-label="Main menu" hidden>
+  <div class="drawer-head">
+    <button id="drawerClose" class="icon-btn" aria-label="Close menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+    </button>
+    <div class="brand">AIRKIRBY <span>CONTENT CORE</span></div>
+  </div>
+  <div class="drawer-items">
+    <button type="button" class="drawer-item" data-go="recordings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M7 3v18M3 7.5h4M3 12h18M3 16.5h4M17 3v18M17 7.5h4M17 16.5h4"></path></svg>
+      <span class="drawer-label">Recordings</span><span class="drawer-meta" id="navRecMeta"></span>
+    </button>
+    <button type="button" class="drawer-item" data-go="clips">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"></circle><path d="M8.12 8.12 12 12M20 4 8.12 15.88"></path><circle cx="6" cy="18" r="3"></circle><path d="M14.8 14.8 20 20"></path></svg>
+      <span class="drawer-label">Clips</span><span class="drawer-meta" id="navClipsMeta"></span>
+    </button>
+    <button type="button" class="drawer-item" data-go="finals">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path></svg>
+      <span class="drawer-label">Finals</span><span class="drawer-meta" id="navFinalsMeta"></span>
+    </button>
+    <button type="button" class="drawer-item" data-go="script">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"></path></svg>
+      <span class="drawer-label">Scripts</span><span class="drawer-meta"></span>
+    </button>
+  </div>
+  <div class="drawer-sep"></div>
+  <div class="drawer-items">
+    <button type="button" class="drawer-item" data-go="home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01"></path></svg>
+      <span class="drawer-label">Storage</span><span class="drawer-meta" id="navStorageMeta"></span>
+    </button>
+    <button type="button" class="drawer-item" data-go="download">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg>
+      <span class="drawer-label">Download</span><span class="drawer-meta" id="navDlMeta"></span>
+    </button>
+  </div>
+</nav>
+
+<main>
+
+  <!-- ============ RECORDINGS ============
+       Where the app opens: every recording on the left, newest first, and
+       everything about the picked one on the right (backup, clips, markers,
+       how long it stays on P:). recordings.js. -->
+  <section id="screen-recordings">
+    <div class="screen-head">
+      <h1>Recordings</h1>
+      <div class="phone-head-actions rec-head-actions">
+        <div id="recSpace" class="rec-space"></div>
+        <button id="recOpenFile" class="btn ghost small">Open a file&hellip;</button>
+      </div>
+    </div>
+    <div class="acct-ok" id="recOk" hidden></div>
+    <div class="error" id="recError" hidden></div>
+    <div class="rec-layout">
+      <div class="rec-side">
+        <div class="sc-switch rec-tabs" id="recTabs" role="tablist" aria-label="Which recordings"></div>
+        <div id="recList" class="rec-list"></div>
+      </div>
+      <div id="recDetail" class="rec-detail"></div>
+    </div>
+  </section>
+
+  <!-- ============ CLIPS ============
+       Every clip cut into the Stage 1 folder, grouped by recording: tag it
+       into the archive (+), and edit it into a vertical. A tag is a folder in
+       the clip archive; lighting one copies the clip there (app.js, "clips"). -->
+  <section id="screen-clips" hidden>
+    <div class="screen-head">
+      <h1>Clips</h1>
+      <div class="phone-head-actions">
+        <button id="cutRefresh" class="btn ghost small">Refresh</button>
+        <button id="cutOpen" class="btn ghost small">Open archive</button>
+        <button id="cutNewTag" class="btn primary small">+ New tag</button>
+      </div>
+    </div>
+    <div class="clips-bar">
+      <div class="sc-switch" id="clipTabs" role="tablist" aria-label="Which clips"></div>
+      <span class="dim clips-hint" id="cutHint"></span>
+    </div>
+    <div class="error" id="cutError" hidden></div>
+    <div id="cutList"></div>
+  </section>
+
+  <!-- ============ FINALS: TikTok Finals -> Metricool -> Archieve ============ -->
+  <section id="screen-finals" hidden>
+    <!-- Finals (finals.js): captioned verticals post to Metricool by
+         themselves (posting.py); this page shows the 5:00pm slots ahead and
+         fixes things after: a caption for a final that has none, a new day
+         or caption for a scheduled post, a retry. -->
+    <div class="screen-head">
+      <h1>Finals</h1>
+      <div class="phone-head-actions">
+        <button id="fnRefresh" class="btn ghost small">Refresh</button>
+        <button id="fnArchive" class="btn ghost small">Open Archieve</button>
+      </div>
+    </div>
+    <div class="error" id="fnError" hidden></div>
+    <div class="fn-connect" id="fnConnect" hidden>
+      <span id="fnConnectText">Metricool isn't connected, so nothing posts yet.</span>
+      <button class="btn primary small" id="fnConnectBtn">Open Settings</button>
+    </div>
+    <div class="dl-list-head">
+      <h2>Next 5:00pm posts</h2>
+      <span class="dim dl-folder" id="fnCalNote">from Metricool</span>
+      <label class="fn-start" title="New finals go on the first open 5:00pm from this day. Clear it to use the next open day.">
+        Start from <input type="date" id="fnStart"></label>
+      <button class="btn ghost small" id="fnStartClear" hidden>Clear</button>
+    </div>
+    <div class="fn-days" id="fnDays"></div>
+    <div class="dl-list-head">
+      <h2>In TikTok Finals</h2>
+      <span class="fn-count" id="fnCount"></span>
+      <span class="dim dl-folder" id="fnFolder"></span>
+    </div>
+    <div id="fnList"></div>
+    <div class="dl-list-head" id="fnSchedHead" hidden><h2>Scheduled</h2><span class="dim dl-folder">change a day or caption here, delete in Metricool</span></div>
+    <div id="fnSched"></div>
+    <div class="dl-list-head" id="fnMovedHead" hidden><h2>Moved to Archieve</h2><span class="dim dl-folder">last 7 days</span></div>
+    <div id="fnMoved"></div>
+  </section>
+
+  <!-- ============ STORAGE: Clip Catcher ============
+       Every recording since tracked_since, sorted by what's due to go (raw
+       at day 30, compressed at day 90). Deleting only happens through Review
+       deletions, which re-runs every safety check. -->
+  <section id="screen-home" hidden>
+    <div class="screen-head">
+      <h1>Storage</h1>
+      <div class="phone-head-actions">
+        <button id="homeRefresh" class="btn ghost small">Refresh</button>
+        <button id="homeReview" class="btn primary small" disabled>Review deletions</button>
+      </div>
+    </div>
+    <div id="homeSpace"></div>
+    <div class="hint cc-note" id="homeNote" hidden></div>
+    <div class="acct-ok" id="homeOk" hidden></div>
+    <div class="error" id="homeError" hidden></div>
+    <div id="homeBody"></div>
+    <div class="foot-note" id="configNote"></div>
+  </section>
+
+  <!-- ============ DOWNLOAD: a YouTube link -> MP4 / MP3 ============
+       Paste a link, see what it is, pick MP4 or MP3. yt-dlp on the PC does
+       it (ytdl.py); files land in downloads_dir. download.js. -->
+  <section id="screen-download" hidden>
+    <div class="screen-head">
+      <h1>Download</h1>
+      <div class="phone-head-actions">
+        <button id="dlUpdate" class="btn ghost small" title="YouTube breaks old versions every few weeks">Update yt-dlp</button>
+        <button id="dlOpenFolder" class="btn ghost small">Open folder</button>
+      </div>
+    </div>
+    <div class="dl-box">
+      <div class="dl-input-row">
+        <input type="text" id="dlUrl" placeholder="Paste a YouTube link" autocomplete="off" spellcheck="false">
+        <button id="dlPaste" class="btn small">Paste</button>
+      </div>
+      <div id="dlPreview" class="dl-preview" hidden></div>
+      <div class="error" id="dlError" hidden></div>
+      <div class="acct-ok" id="dlOk" hidden></div>
+    </div>
+    <div id="dlJobs"></div>
+    <div class="dl-list-head">
+      <h2>Downloaded</h2>
+      <span class="dim dl-folder" id="dlFolder"></span>
+    </div>
+    <div id="dlList"></div>
+  </section>
+
+  <!-- ============ OPENING ============ -->
+  <section id="screen-region" hidden>
+    <button class="btn ghost back" data-back="recordings">&larr; Recordings</button>
+    <h1 id="regionFile"></h1>
+    <div class="file-meta" id="regionMeta">Probing file&hellip;</div>
+
+    <!-- Picking a recording opens it start-to-end immediately, so this screen
+         is just a brief "Opening..." + somewhere for a probe failure to land.
+         The old full-VOD vs. shorter-window choice is gone: opening is now a
+         probe rather than a copy, so the short window had no advantage left
+         and the timeline zooms anyway. -->
+    <div class="error" id="regionError" hidden></div>
+  </section>
+
+  <!-- ============ SCRIPTS: one per video, from its recordings' markers ============
+       A script is its own thing (script.js): its But / Therefore and its
+       script, pulling from one or more recordings. -->
+  <section id="screen-script" hidden>
+    <div id="scListView">
+      <div class="screen-head">
+        <h1>Scripts</h1>
+        <div class="phone-head-actions">
+          <button id="scRefresh" class="btn ghost small">Refresh</button>
+          <button id="scNewBtn" class="btn primary small">+ New script</button>
+        </div>
+      </div>
+      <div class="hint">One script per video: its But / Therefore from the markers, then the script from that.
+      A script can pull from as many recordings as the video needs. Double-click a name to rename the script.</div>
+      <div class="error" id="scError" hidden></div>
+      <div class="scl-layout">
+        <div id="scScripts" class="scl-list"></div>
+        <!-- New script: name it, pick the recordings it pulls from. -->
+        <aside id="scNew" class="panel scl-new" aria-label="New script" hidden>
+          <div class="scl-new-head">
+            <h2>New script</h2>
+            <button type="button" id="scNewClose" class="icon-btn" aria-label="Close">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+            </button>
+          </div>
+          <label class="scl-field">
+            <span>Name</span>
+            <input type="text" id="scNewName" maxlength="120" placeholder="The video's working title" autocomplete="off">
+          </label>
+          <div class="scl-field">
+            <span id="scNewRecsLbl">Recordings it pulls from <span class="dim">· add more later</span></span>
+            <input type="search" id="scNewFind" placeholder="Find a recording" aria-label="Find a recording" autocomplete="off">
+            <div id="scNewRecs" class="scl-recs" role="group" aria-labelledby="scNewRecsLbl"></div>
+          </div>
+          <div class="error" id="scNewError" hidden></div>
+          <button type="button" id="scNewCreate" class="btn primary" disabled>Create script</button>
+        </aside>
+      </div>
+    </div>
+    <div id="scWork" hidden>
+      <div class="sc-head">
+        <button type="button" id="scBack" class="sc-crumb">Scripts</button>
+        <span class="sc-crumb-sep" aria-hidden="true">/</span>
+        <h1 class="sc-title" id="scTitle" title="Double-click to rename the script"></h1>
+        <span class="dim sc-recn" id="scRecCount"></span>
+        <span class="sc-status" id="scStatus"></span>
+      </div>
+      <!-- Layout A: the But / Therefore | the doc | the recording and its markers.
+           Drag a gap between columns to resize; step 1 has no beats column. -->
+      <div class="sc-grid" id="scGrid">
+        <aside class="panel sc-col sc-beats" id="scBeatsPanel" aria-label="But / Therefore">
+          <div class="sc-colhead">
+            <span class="sc-colttl">But / Therefore <span class="sc-n" id="scBeatCount"></span></span>
+          </div>
+          <div class="sc-prog" id="scProg">
+            <div class="sc-prog-line"><span id="scProgLabel"></span><span class="dim" id="scProgPct"></span></div>
+            <div class="sc-bar"><span id="scProgBar"></span></div>
+          </div>
+          <div class="sc-colbtns">
+            <button type="button" id="scJump" class="btn ghost small sc-jump"></button>
+            <button type="button" id="scHideDone" class="btn ghost small" aria-pressed="false">Hide written</button>
+          </div>
+          <div id="scBeatsRef" class="mk-list sc-list"></div>
+        </aside>
+        <div class="sc-split" data-split="left" role="separator" aria-orientation="vertical" aria-label="Resize the But / Therefore column" title="Drag to resize"></div>
+        <section class="panel sc-col sc-docpanel" aria-label="Writing">
+          <div class="sc-steps" id="scDocTabs" role="tablist" aria-label="Step">
+            <!-- The marker notes, full size here; the markers panel's Notes is the same doc, beside the other two. -->
+            <button type="button" role="tab" data-doc="markers" id="scMkTab">
+              <span class="sc-stepn sc-stepi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-2.5 4.5L18 12H8v9H6z"></path></svg></span>
+              <span class="sc-stepw"><span class="sc-stepl">Markers</span><span class="sc-stepm" id="scStepMeta0"></span></span>
+            </button>
+            <button type="button" role="tab" data-doc="beats">
+              <span class="sc-stepn">1</span>
+              <span class="sc-stepw"><span class="sc-stepl">But / Therefore</span><span class="sc-stepm" id="scStepMeta1"></span></span>
+            </button>
+            <button type="button" role="tab" data-doc="script">
+              <span class="sc-stepn">2</span>
+              <span class="sc-stepw"><span class="sc-stepl">Script</span><span class="sc-stepm" id="scStepMeta2"></span></span>
+            </button>
+          </div>
+          <nav class="sc-secs" id="scSections" aria-label="Script sections"></nav>
+          <div class="sc-tools">
+            <button id="scBeat" class="btn ghost small" title="A new But / Therefore pair after the one the cursor is in (G when you're not typing)">+ Beat</button>
+            <button id="scHead" class="btn ghost small" hidden title="Make the cursor's line a header for a story arc, shown bigger (or take it off). Typing # and a space at the start of a line does it too; ## for a smaller one.">Header</button>
+            <button id="scBold" class="btn ghost small sc-fmt" hidden title="Bold (Ctrl+B): saved as **like this**"><b>B</b></button>
+            <button id="scItal" class="btn ghost small sc-fmt" hidden title="Italic (Ctrl+I): saved as *like this*"><i>I</i></button>
+            <button id="scOutline" class="btn ghost small"></button>
+            <button id="scGoto" class="btn ghost small" disabled>Go to time</button>
+            <span class="dim sc-words" id="scWords"></span>
+          </div>
+          <!-- Each doc sits on a layer that draws its But (red) / Therefore (green). -->
+          <div class="sc-ed">
+            <div class="sc-hl" aria-hidden="true"></div>
+            <textarea id="scBeats" class="sc-doc" spellcheck="true"
+                      placeholder="But: what goes wrong&#10;Therefore: what happens because of it&#10;&#10;But: ...&#10;Therefore: ...&#10;&#10;Enter after a But line starts its Therefore, Enter after a Therefore starts the next But (Shift+Enter for a plain new line). A marker's + fills an empty line."></textarea>
+          </div>
+          <!-- The script shows its headers bigger, so it's a richdoc.js box: its own marks, no layer. -->
+          <div class="sc-ed" hidden>
+            <div id="scText" class="sc-doc sc-rich" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Script"
+                 data-placeholder="Write the script here, from your But / Therefore on the left. Outline from beats drops them all in, or click a beat's + for one at a time.&#10;&#10;Start a line with # and a space for a story arc's header. Ctrl+B for bold, Ctrl+I for italic."></div>
+          </div>
+          <div class="mk-msg sc-msg" id="scMsg" hidden></div>
+        </section>
+        <div class="sc-split" data-split="right" role="separator" aria-orientation="vertical" aria-label="Resize the recording column" title="Drag to resize"></div>
+        <aside class="sc-col sc-side" aria-label="Recording and markers">
+          <div class="panel sc-vidpanel" id="scVidPanel">
+            <!-- Which recording the player has, and + to add one to the script.
+                 Top right: the video in its own window (script.js, "the pop-out"). -->
+            <div class="sc-vidhead">
+              <div class="sc-recs" id="scRecs"></div>
+              <button type="button" id="scPopBtn" class="icon-btn sc-popbtn" aria-pressed="false"
+                      aria-label="Pop the video out" title="Pop the video and timeline out into their own window (for another monitor)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>
+              </button>
+            </div>
+            <!-- The Markers tab's video comes here while a recording is open
+                 (script.js, "the player"); its timeline goes in #scPlayer. -->
+            <div class="sc-vidslot" id="scVidSlot">
+              <div class="dim sc-vidwait" id="scVidWait"></div>
+            </div>
+            <div class="sc-popnote" id="scPopNote" hidden>
+              <span class="dim">The video and its timeline are in their own window.</span>
+              <button type="button" id="scPopBack" class="btn ghost small">Bring it back</button>
+            </div>
+          </div>
+          <div class="panel sc-mkpanel" id="scMkPanel">
+            <div class="sc-colhead">
+              <span class="sc-colttl">Markers <span class="sc-n" id="scCount"></span></span>
+              <div class="sc-mkview" id="scMkView" role="tablist" aria-label="Markers as">
+                <button type="button" role="tab" data-view="notes" title="Every marker as a line you can edit, with your own notes around them">Notes</button>
+                <button type="button" role="tab" data-view="list" title="The list: grouped by beat, with Filter and Not in beats">List</button>
+              </div>
+              <button type="button" id="scFollow" class="sc-follow" aria-pressed="true"
+                      title="Follow: the markers go to the beat you pick, or the one the cursor is in">Follow</button>
+              <button type="button" id="scFilterBtn" class="btn ghost small">Filter</button>
+            </div>
+            <div id="scFilter" class="mk-chips mk-filter" hidden></div>
+            <!-- Every marker, under the beat its time falls in. -->
+            <div id="scMarkers" class="mk-list sc-list"></div>
+            <!-- Notes: every marker as a line of a doc (markers.md), under its
+                 recording's title when there are several; typing on a marker's
+                 line changes that marker (script.js, "marker notes"). -->
+            <div class="sc-ed sc-mked" id="scMkEd" hidden>
+              <div id="scMkDoc" class="sc-doc sc-rich sc-mkdoc" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Marker notes"
+                   data-placeholder="No markers on these recordings yet. Add some on the player (M) or on your phone: each one shows up here as a line you can edit, and anything you type around them stays."></div>
+              <button type="button" id="scMkAdd" class="sc-mkadd" hidden aria-label="Put this marker in">+</button>
+            </div>
+          </div>
+          <!-- Drag to share the column's height between the markers and the transcript. -->
+          <div class="sc-hsplit" id="scTrSplit" role="separator" aria-orientation="horizontal"
+               aria-label="Resize the transcript" title="Drag to resize"></div>
+          <!-- What was said on the mic and on voice chat (transcript.js), for the
+               recording on the player. The top right button moves it to its own window. -->
+          <div class="panel sc-trpanel" id="scTrPanel">
+            <div class="sc-colhead">
+              <span class="sc-colttl">Transcript <span class="sc-n" id="scTrCount"></span></span>
+              <div class="sc-mkview" id="scTrView" role="tablist" aria-label="Whose words">
+                <button type="button" role="tab" data-who="both" title="Mic and voice chat together, by time">Both</button>
+                <button type="button" role="tab" data-who="mic" title="Only what you said (OBS track 4)">Mic</button>
+                <button type="button" role="tab" data-who="vc" title="Only voice chat (OBS track 5)">VC</button>
+              </div>
+              <button type="button" id="scTrFollow" class="sc-follow" aria-pressed="true"
+                      title="Follow: keep the line being said in view as the video plays">Follow</button>
+              <button type="button" id="scTrPop" class="icon-btn sc-popbtn" aria-pressed="false"
+                      aria-label="Pop the transcript out" title="Pop the transcript out into its own window (for another monitor)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>
+              </button>
+            </div>
+            <input type="search" id="scTrFind" class="sc-trfind" placeholder="Find in the transcript" aria-label="Find in the transcript" autocomplete="off">
+            <!-- In a recording's workspace: what a flag did (Scripts uses its own message line). -->
+            <div class="mk-msg tr-msg" id="scTrMsg" hidden></div>
+            <div id="scTrBody" class="sc-trbody"></div>
+          </div>
+          <div class="panel sc-popnote sc-trnote" id="scTrNote" hidden>
+            <span class="dim">The transcript is in its own window.</span>
+            <button type="button" id="scTrBack" class="btn ghost small">Bring it back</button>
+          </div>
+        </aside>
+      </div>
+      <!-- Under the columns: the Markers tab's timeline (transport, overview, lanes). -->
+      <div class="sc-player" id="scPlayer"></div>
+    </div>
+    <!-- Right-click a selection in a doc: its highlight color. -->
+    <div id="scPaintMenu" class="sc-paint-menu" role="menu" aria-label="Highlight color" hidden>
+      <div class="sc-paint-row" id="scPaintSwatches"></div>
+      <button type="button" id="scPaintOff" class="sc-paint-off" role="menuitem">Remove highlight</button>
+      <div class="sc-paint-tip">Shift+right-click for copy and paste</div>
+    </div>
+    <!-- + Add recording: the same picker as New script. -->
+    <div id="scAddModal" class="modal" hidden>
+      <div class="modal-card narrow sc-add-box" role="dialog" aria-modal="true" aria-labelledby="scAddTitle">
+        <div class="scl-new-head">
+          <h2 id="scAddTitle">Add a recording</h2>
+          <button type="button" id="scAddClose" class="icon-btn" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+          </button>
+        </div>
+        <div class="dim mk-small">It gets the next number in the script, and its marker lines read "[2 · 1:47:33]".</div>
+        <input type="search" id="scAddFind" placeholder="Find a recording" aria-label="Find a recording" autocomplete="off">
+        <div id="scAddRecs" class="scl-recs" role="group" aria-label="Recordings"></div>
+        <div class="error" id="scAddError" hidden></div>
+        <button type="button" id="scAddGo" class="btn primary" disabled>Add</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EDITOR (cut, edit and mark) ============ -->
+  <section id="screen-editor" hidden>
+    <div class="editor-head">
+      <button class="btn ghost back" id="editorBack">&larr; Back</button>
+      <div id="editorTitle" class="editor-title"></div>
+      <!-- A recording's workspace: cutting and marking share this screen; the
+           Script tab writes from its markers with the same player. -->
+      <div class="sc-switch ws-tabs" id="wsTabs" role="tablist" aria-label="Mode" hidden>
+        <button type="button" role="tab" class="active" aria-selected="true">Cut &amp; mark</button>
+        <button type="button" role="tab" id="wsScript" aria-selected="false">Script</button>
+      </div>
+      <div class="ws-phone" id="wsPhone" hidden></div>
+    </div>
+
+    <!-- Above both panels: a preset is the whole look, so it sits over
+         everything it changes rather than under one half of it. -->
+    <div class="preset-bar" id="presetBar" hidden>
+      <label class="preset-lbl">Preset</label>
+      <select id="presetSelect"><option value="">None</option></select>
+      <button id="presetApply" class="btn ghost small" disabled>Apply</button>
+      <button id="presetSave" class="btn ghost small">Save as&hellip;</button>
+      <button id="presetDelete" class="btn ghost small" disabled title="Delete this preset">&times;</button>
+      <span class="preset-note dim" id="presetNote"></span>
+    </div>
+
+    <div class="editor-top">
+      <div class="panel source-panel">
+        <div class="panel-title">Source <span class="dim" id="srcRes"></span></div>
+        <div id="sourceStage">
+          <!-- muted is load-bearing: region.mp4 and stage 1 clips now carry
+               audio, and the mixer plays the tracks separately. Unmuting would
+               double up track 1 against the mix. -->
+          <video id="vid" muted playsinline></video>
+          <!-- The timeline editor's Source: the frame its players are on
+               (editor.js drawSourceFrame), under the crop boxes. -->
+          <canvas id="srcCanvas" hidden></canvas>
+          <div id="cropLayer"></div>
+          <!-- Timeline editor: the selected overlay's region (overlay.js);
+               the look's crop boxes step aside while it shows. -->
+          <div id="ovSrcLayer"></div>
+        </div>
+      </div>
+
+      <div class="panel output-panel" id="outputPanel">
+        <div class="panel-title">Output preview <span class="dim" id="outRes"></span></div>
+        <!-- previewStage shrink-wraps the canvas so the overlay layer lines up
+             with the rendered frame exactly, not with the padded wrapper. -->
+        <div id="previewWrap">
+          <div id="previewStage">
+            <canvas id="preview"></canvas>
+            <!-- Under outLayer so the draggable boxes stay on top of it, and
+                 pointer-transparent so it never eats a drag. -->
+            <div id="guideLayer"></div>
+            <div id="outLayer"></div>
+            <!-- Timeline editor: a box over each overlay on screen (overlay.js),
+                 under the text boxes as the overlay tracks are under text. -->
+            <div id="ovLayer"></div>
+            <!-- Timeline editor: a grab box over each text on screen (text.js).
+                 Pointer-transparent itself, so only the boxes take a drag. -->
+            <div id="txLayer"></div>
+          </div>
+        </div>
+
+        <!-- Lives under the preview, not the source: these pick what the
+             preview is showing, and the source panel had no room to spare. -->
+        <div class="layout-row" id="layoutRow">
+          <!-- Timeline editor: the look below belongs to one piece of the
+               timeline, the selected one or else the one under the playhead. -->
+          <div class="look-target" id="lookTarget" hidden>
+            <span id="lookTargetName"></span>
+            <button id="lookApplyAll" class="btn ghost small" title="Give every part of the timeline this look">Apply to all parts</button>
+          </div>
+          <div class="layout-tabs" id="layoutTabs">
+            <button data-layout="landscape" class="active">Landscape</button>
+            <button data-layout="portrait">Portrait</button>
+            <button data-layout="stacked">Portrait &middot; Stacked</button>
+          </div>
+          <!-- Blur and FaceCam Overlay used to be separate layouts. They only
+               ever differed by what fills the background and whether a second
+               crop rides on top, so they are two switches on one layout now. -->
+          <div id="portraitOpts" hidden>
+            <label class="opt-toggle">
+              <input type="checkbox" id="blurBgChk" checked> Blur background
+            </label>
+            <label class="opt-toggle">
+              <input type="checkbox" id="facecamChk"> Facecam overlay
+            </label>
+          </div>
+          <div id="dividerRow" hidden>
+            <label>Facecam height</label>
+            <input type="range" id="dividerSlider" min="20" max="55" value="35">
+            <span id="dividerVal">35%</span>
+          </div>
+          <!-- Starts at 100%, where the main crop is exactly frame-width and
+               the only black is top/bottom. Scaling up narrows the MAIN box
+               (crops the sides in) so the bars shrink, and it stops where the
+               main fills the frame: the box always shows exactly what's seen. -->
+          <div id="mainScaleRow" hidden>
+            <label>Main size</label>
+            <input type="range" id="mainScaleSlider" min="100" max="300" value="100">
+            <span id="mainScaleVal">100%</span>
+          </div>
+          <!-- Delivers 4:5 or 1:1 instead of full 9:16. The main crop is
+               unchanged; the shorter frame just trims background off top and
+               bottom. -->
+          <div class="guide-row" id="ratioRow" hidden>
+            <label for="ratioSelect">Ratio</label>
+            <select id="ratioSelect" title="The exported frame's shape">
+              <option value="1920">9:16 &middot; 1080x1920</option>
+              <option value="1350">4:5 &middot; 1080x1350</option>
+              <option value="1080">1:1 &middot; 1080x1080</option>
+            </select>
+          </div>
+          <!-- Framing aid only, never exported. A Reel is delivered 9:16 but
+               the feed crops it to 4:5, so the safe area is smaller than the
+               frame you are composing in. -->
+          <div class="guide-row">
+            <label>Guides</label>
+            <select id="guideSelect">
+              <option value="">Off</option>
+              <option value="4:5">4:5 &middot; Reels feed crop</option>
+              <option value="1:1">1:1 &middot; square</option>
+              <option value="16:9">16:9 &middot; landscape crop</option>
+              <option value="all">All</option>
+            </select>
+          </div>
+          <div class="wm-row">
+            <label class="wm-toggle">
+              <input type="checkbox" id="wmChk"> Twitch watermark
+            </label>
+            <span class="dim" id="wmStatus"></span>
+            <!-- The art is authored at full 1080x1920, so 100% is the normal
+                 case, not the extreme. -->
+            <label class="wm-size" id="wmSizeWrap" hidden>
+              Size <input type="range" id="wmScale" min="10" max="100" value="100">
+            </label>
+          </div>
+        </div>
+      </div>
+      <!-- Segments live beside the preview, LosslessCut-style: the clip list is
+           what you work against while scrubbing, so it shouldn't be below the
+           fold under the timeline. -->
+      <div class="panel segments-panel" id="segmentsPanel">
+        <!-- Tabs sharing the column: the segments being cut, the markers, every
+             clip viewers made of this stream on Twitch (clips.js), and what was
+             said (the Scripts page's transcript panel, moved in: transcript.js). -->
+        <div class="pane-tabs" id="paneTabs">
+          <button class="pane-tab on" data-pane="segs">Segments <span class="dim" id="segCount"></span></button>
+          <button class="pane-tab" data-pane="marks" id="paneMarksTab" hidden>Markers <span class="dim" id="mkCount"></span></button>
+          <button class="pane-tab" data-pane="clips">Twitch clips <span class="dim" id="clipCount"></span></button>
+          <button class="pane-tab" data-pane="tr" id="paneTrTab" hidden>Transcript</button>
+        </div>
+        <div id="segPane">
+        <div class="seg-actions">
+          <button id="addSegBtn" class="btn ghost small">+ New segment</button>
+          <button id="sortSegBtn" class="btn ghost small">Sort by time</button>
+          <button id="undoBtn" class="btn ghost small" disabled>&#8630; Undo</button>
+          <button id="redoBtn" class="btn ghost small" disabled>&#8631; Redo</button>
+        </div>
+        <!-- Undo can change a row scrolled out of sight, so say what happened. -->
+        <div class="undo-flash" id="undoFlash" hidden></div>
+        <div id="segList" class="seg-list"></div>
+        </div>
+        <!-- The markers, beside the video they're made against. Show > Markers
+             off hides this tab along with the flags. -->
+        <div id="markPane" class="mark-pane" hidden>
+          <div class="mk-actions">
+            <button id="mkFilterBtn" class="btn ghost small" aria-expanded="false">Filter</button>
+            <button id="mkTagsBtn" class="btn ghost small">Tags</button>
+            <button id="mkExportBtn" class="btn ghost small" title="Cut every marker's clip out of the recording (lossless)">Export</button>
+            <button id="mkKeysBtn" class="btn ghost small">Hotkeys</button>
+          </div>
+          <div id="mkFilterChips" class="mk-chips mk-filter" hidden></div>
+          <div class="mk-msg" id="mkMsg" hidden></div>
+          <div id="mkList" class="mk-list"></div>
+          <div class="mk-foot" id="mkFoot"></div>
+        </div>
+        <div id="clipPane" hidden>
+          <div class="tc-head" id="clipHead"></div>
+          <div id="clipList" class="seg-list tc-list"></div>
+        </div>
+        <!-- The transcript panel (#scTrPanel) comes here while a recording's
+             workspace is open and goes back to the Scripts page after. -->
+        <div id="trPane" class="tr-pane" hidden>
+          <div class="sc-popnote sc-trnote" id="trPaneNote" hidden>
+            <span class="dim">The transcript is in its own window.</span>
+            <button type="button" id="trPaneBack" class="btn ghost small">Bring it back</button>
+          </div>
+        </div>
+        <div id="segFoot">
+          <div class="seg-total dim" id="segTotal"></div>
+          <button id="losslessBtn" class="btn primary">Export all (lossless)</button>
+          <div class="export-note">Stream copy, no re-encode. Cuts snap to the previous
+          keyframe, so each clip gains a little head. Stage 2 trims it exactly.</div>
+          <div class="job-progress" id="batchProgress" hidden>
+            <div class="bar"><div class="fill" id="batchFill"></div></div>
+            <span id="batchPct">0%</span>
+          </div>
+          <div class="export-done" id="batchDone" hidden></div>
+          <div class="error" id="batchError" hidden></div>
+        </div>
+      </div>
+      <!-- Timeline editor: the music and sound effects libraries, one panel
+           group with a tab each (Premiere's Project panel). Drag a song onto
+           Music 1 / 2 or an effect onto SFX 1 / 2, or + drops it at the
+           playhead (sequence.js). -->
+      <div class="panel music-panel" id="musicPanel" hidden>
+        <div class="panel-title lib-head">
+          <span class="lib-tabs" role="tablist" aria-label="Library">
+            <button type="button" class="lib-tab" role="tab" data-lib="music" aria-selected="true">Music <span class="dim" id="musicCount"></span></button>
+            <button type="button" class="lib-tab" role="tab" data-lib="sfx" aria-selected="false">Sound effects <span class="dim" id="sfxCount"></span></button>
+          </span>
+          <button id="musicRefresh" class="btn ghost small music-refresh" title="Read the folder again">Refresh</button></div>
+        <input type="search" id="musicSearch" class="music-search" placeholder="Search songs" aria-label="Search songs">
+        <div id="musicFolders" class="mk-chips music-folders"></div>
+        <div id="musicList" class="music-list"></div>
+      </div>
+    </div>
+
+    <div class="panel timeline-panel" id="timelinePanel">
+      <div class="transport">
+        <button id="playBtn" class="btn primary small">Play</button>
+        <span class="time" id="timeNow">0:00.00</span>
+        <span class="dim">/</span>
+        <span class="time dim" id="timeTotal">0:00</span>
+        <span class="io-ctl" id="ioCtl">
+          <span class="sep"></span>
+          <button id="setInBtn" class="btn ghost small" title="Set in point ( I )">Set In</button>
+          <span class="time" id="inOutLabel"></span>
+          <button id="setOutBtn" class="btn ghost small" title="Set out point ( O )">Set Out</button>
+          <span class="sep"></span>
+          <label class="loop-toggle"><input type="checkbox" id="loopChk" checked> Loop</label>
+        </span>
+        <span class="io-ctl" id="mkTransport" hidden>
+          <span class="sep"></span>
+          <button id="mkAddBtn" class="btn primary small" title="Add a marker at the playhead">+ Marker</button>
+          <span class="sep"></span>
+          <span class="speed-ctl">
+            <button id="mkSpeed" class="btn ghost small speed-btn" title="Switch between 1x and your speed">1x</button>
+            <button id="mkSpeedPick" class="btn ghost small speed-pick" title="Pick the speed the button switches to"
+                    aria-haspopup="menu" aria-expanded="false">&#9662;</button>
+            <span id="mkSpeedMenu" class="speed-menu" role="menu" hidden>
+              <button data-rate="2" role="menuitemradio">2x</button>
+              <button data-rate="1.75" role="menuitemradio">1.75x</button>
+              <button data-rate="1.5" role="menuitemradio">1.5x</button>
+              <button data-rate="1.25" role="menuitemradio">1.25x</button>
+            </span>
+          </span>
+        </span>
+        <span class="vol-ctl" title="Volume (only here: exports keep each track's own volume)">
+          <button id="volBtn" class="btn ghost small vol-btn" aria-label="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+          <input id="volSlider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume">
+        </span>
+        <span class="abs-time dim" id="absTime"></span>
+        <!-- A recording's workspace: what's drawn on the timeline. Off hides
+             that layer and its controls (editor.js, SHOW). -->
+        <span class="show-ctl" id="showCtl" hidden>
+          <span class="show-label">Show</span>
+          <button type="button" class="show-chip" data-show="markers" style="--c: var(--t2)">Markers</button>
+          <button type="button" class="show-chip" data-show="talk" style="--c: var(--t2)">Talk</button>
+          <button type="button" class="show-chip" data-show="twitch" style="--c: var(--accent-hi)">Twitch clips</button>
+        </span>
+      </div>
+      <div id="minimap">
+        <canvas id="miniCanvas"></canvas>
+        <div id="miniMarks"></div>
+        <div id="miniViewport"></div>
+      </div>
+      <div id="ruler" title="Click or drag to move the playhead">
+        <canvas id="rulerCanvas"></canvas>
+        <div id="rulerHead"></div>
+      </div>
+      <div id="timeline">
+        <canvas id="waveCanvas"></canvas>
+        <div id="segLayer"></div>
+        <div id="clipLayer"></div>
+        <div id="shadeL" class="shade"></div>
+        <div id="shadeR" class="shade"></div>
+        <div id="handleIn" class="handle" title="In point"></div>
+        <div id="handleOut" class="handle" title="Out point"></div>
+        <div id="markLayer"></div>
+        <div id="playhead"></div>
+      </div>
+      <!-- The visible window: drag it to scroll, drag an end to zoom (Premiere's). -->
+      <div id="hscroll">
+        <div id="hsThumb" title="Drag to scroll">
+          <span class="hs-end" data-end="l" title="Drag to zoom"></span>
+          <span class="hs-end" data-end="r" title="Drag to zoom"></span>
+        </div>
+      </div>
+      <!-- Markers tab: which tracks are drawn, like the phone's Mic menu. -->
+      <div class="lane-row" id="laneRow" hidden>
+        <span class="hunt-label">Waveforms</span>
+        <div id="laneChips" class="lane-chips"></div>
+        <span class="dim lane-note" id="laneNote"></span>
+      </div>
+      <!-- One row under the timeline: talk hunting on the left, the view's
+           zoom and audio on the right. -->
+      <div class="tl-foot">
+        <div class="hunt-row" id="huntRow">
+          <span class="hunt-label">Talk</span>
+          <button id="huntPrev" class="btn ghost small" title="Previous talking part (shift+A)">&larr; Prev</button>
+          <button id="huntNext" class="btn ghost small" title="Next talking part (shift+D)">Next &rarr;</button>
+          <label class="hunt-thresh" title="How loud the mic has to get to count as talking. Drag to re-detect live.">
+            <span class="dim">sensitivity</span>
+            <input id="huntThresh" type="range" min="5" max="600" value="60">
+          </label>
+          <button id="huntMark" class="btn ghost small" title="Make a segment from the talking part at the playhead (shift+S)">+ Segment</button>
+          <label class="hunt-show" title="Shade the detected talking parts on the timeline">
+            <input id="huntShow" type="checkbox" checked>
+            <span>show</span>
+          </label>
+          <span id="huntCount" class="dim"></span>
+        </div>
+        <div class="tl-right">
+        <div class="zoom-ctl">
+          <button id="zoomOutBtn" class="btn ghost small" title="Zoom out (alt+scroll down on the timeline)">&minus;</button>
+          <span id="zoomLabel" class="dim"></span>
+          <button id="zoomInBtn" class="btn ghost small" title="Zoom in (alt+scroll up on the timeline)">+</button>
+          <button id="zoomFitBtn" class="btn ghost small">Fit</button>
+        </div>
+        <div class="wave-ctl">
+          <!-- One button instead of the old generate-waveforms popover: track
+               volume, mute/solo and which lanes get drawn are all the same
+               decision surface, so they share the one modal. -->
+          <button id="audioOpenBtn" class="btn ghost small" title="Open the audio track mixer">
+            Audio tracks <span id="waveGenCount" class="dim"></span>
+          </button>
+          <label title="Scale each track to its own loudest peak so quiet tracks stay readable">
+            <input type="checkbox" id="waveNorm" checked> Normalize
+          </label>
+          <label title="Waveform height">
+            Peaks <input type="range" id="waveGain" min="50" max="400" value="100">
+          </label>
+        </div>
+        </div>
+      </div>
+      <div class="kbd-hints dim" id="kbdHints"></div>
+
+    </div>
+
+    <!-- Horizontal (AirKirbyLIVE) mode: a Premiere-style sequence. V2/A2 the
+         intro, V1/A1 the clip with its cuts closed up, A3/A4 music. -->
+    <div class="panel seq-panel" id="seqPanel" hidden>
+      <div class="transport">
+        <button id="sqPlay" class="btn primary small">Play</button>
+        <span class="time" id="sqNow">0:00.00</span>
+        <span class="dim">/</span>
+        <span class="time dim" id="sqDur">0:00</span>
+        <span class="sep"></span>
+        <span class="sq-tools" role="group" aria-label="Tool">
+          <button type="button" class="sq-tool" data-tool="select" title="Selection tool (V)" aria-label="Selection tool">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l12 9-5.5 1.2L15 19l-2.6 1.2-2.6-5.9L6 18z"/></svg></button>
+          <button type="button" class="sq-tool" data-tool="razor" title="Razor tool (C): click a clip to cut it there" aria-label="Razor tool">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M8.2 15L18 3M15.8 15L6 3"/></svg></button>
+        </span>
+        <button id="sqSplit" class="btn ghost small" title="Cut the video at the playhead (Ctrl+K)">Cut at playhead</button>
+        <button id="sqAddText" class="btn ghost small" title="Add text (T). It runs the whole video, or fills the free stretch of the text track around the playhead">Add text</button>
+        <span class="ov-add">
+          <button id="sqAddOverlay" class="btn ghost small" aria-haspopup="menu"
+            title="Show part of the clip (a timer, chat) somewhere else on the frame, at the playhead">Add overlay &#9662;</button>
+          <div id="ovMenu" class="ov-menu" role="menu" hidden></div>
+        </span>
+        <span class="ov-add">
+          <button id="sqAddClip" class="btn ghost small" aria-haspopup="menu"
+            title="Put another clip from the stack into this one: at the end, or at the playhead">Add clip &#9662;</button>
+          <div id="jnMenu" class="ov-menu jn-menu" role="menu" hidden></div>
+        </span>
+        <button id="sqDelete" class="btn ghost small" title="Delete what's selected, leaving a gap (Delete; Shift+Delete closes it up)">Delete</button>
+        <button id="sqUndo" class="btn ghost small" title="Undo (Ctrl+Z)">&#8630; Undo</button>
+        <button id="sqRedo" class="btn ghost small" title="Redo (Ctrl+Shift+Z)">&#8631; Redo</button>
+        <span class="sep"></span>
+        <!-- Premiere's magnet: snapping for drags and the razor. -->
+        <label class="sq-magnet" title="Snap (S): drags and the razor snap to cuts, the playhead and the ends of clips"><input type="checkbox" id="sqSnap" checked aria-label="Snap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4v8a3 3 0 0 0 6 0V3h4v8a7 7 0 0 1-14 0z"/><path d="M5 7h4M15 7h4"/></svg></label>
+        <label class="loop-toggle" id="sqIntroWrap"><input type="checkbox" id="sqIntro" checked> Intro</label>
+        <span class="dim sq-note" id="sqIntroNote"></span>
+        <span id="sqVolSlot"></span>
+        <span class="dim sq-saved" id="sqSaved"></span>
+      </div>
+      <div class="sq-inspector" id="sqInspector"></div>
+      <div class="sq-body">
+        <div class="sq-heads-col">
+          <div class="sq-ruler-spacer"></div>
+          <div id="sqHeads" class="sq-heads"></div>
+        </div>
+        <div class="sq-main">
+          <div id="sqRuler" title="Click or drag to move the playhead"><canvas id="sqRulerCanvas"></canvas></div>
+          <div id="sqTracksWrap">
+            <div id="sqTracks"><canvas id="sqCanvas"></canvas></div>
+            <div class="sq-tip" id="sqTip" hidden></div>
+            <div class="undo-flash sq-flash" id="sqFlash" hidden></div>
+          </div>
+          <div id="sqHead"></div>
+          <!-- The razor's cut line, under the pointer while the razor is out. -->
+          <div id="sqRazor" class="sq-razor" hidden></div>
+        </div>
+      </div>
+      <div class="sq-scroll-row">
+        <div class="sq-heads-pad"></div>
+        <div id="sqScroll">
+          <div id="sqThumb" title="Drag to scroll">
+            <span class="hs-end" data-end="l" title="Drag to zoom"></span>
+            <span class="hs-end" data-end="r" title="Drag to zoom"></span>
+          </div>
+        </div>
+      </div>
+      <div class="tl-foot">
+        <div class="kbd-hints dim">Space play &middot; V select &middot; C razor &middot; Ctrl+K cut at playhead &middot; Ctrl+R speed &middot; T add text &middot;
+          right-click a part for Speed/Duration &middot; Shift+razor cuts every track &middot; Delete removes (leaves a gap) &middot; Shift+Delete ripple delete &middot; drag a part to move it &middot; click a gap, Delete closes it &middot; Ctrl+drag an end ripples &middot;
+          &larr;/&rarr; frame (shift: 5) &middot; &uarr;/&darr; previous / next edit &middot;
+          S snap &middot; scroll moves, alt+scroll zooms</div>
+        <div class="tl-right">
+          <div class="zoom-ctl">
+            <button id="sqZoomOut" class="btn ghost small" title="Zoom out ( - )">&minus;</button>
+            <span id="sqZoomLbl" class="dim"></span>
+            <button id="sqZoomIn" class="btn ghost small" title="Zoom in ( = )">+</button>
+            <button id="sqZoomFit" class="btn ghost small" title="Fit the whole video ( \ )">Fit</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="editor-bottom">
+      <!-- stage 2: finished export -->
+      <div class="panel export-panel" id="exportPanel">
+        <div class="panel-title">Export</div>
+        <div class="export-summary" id="exportSummary"></div>
+        <div class="export-actions">
+          <button id="addQueueBtn" class="btn primary">Add to Export Queue</button>
+          <button id="exportBtn" class="btn ghost">Export Now</button>
+        </div>
+        <button id="exportQueueBtn" class="btn ghost queue-run" disabled>Export Queue</button>
+        <div id="queuedList" class="queued-list"></div>
+        <div class="export-note" id="handoffNote"></div>
+        <div class="job-progress" id="exportProgress" hidden>
+          <div class="bar"><div class="fill" id="exportFill"></div></div>
+          <span id="exportPct">0%</span>
+        </div>
+        <div class="export-done" id="exportDone" hidden></div>
+        <div class="error" id="exportError" hidden></div>
+        <div class="export-foot">
+          <button id="openFolderBtn" class="btn ghost small">Open export folder</button>
+          <div id="recentExports" class="recent-exports"></div>
+        </div>
+      </div>
+      <!-- Horizontal mode: one finished 1920x1080 video into the AirKirbyLIVE folder. -->
+      <div class="panel export-panel live-export" id="liveExportPanel" hidden>
+        <div class="panel-title"><span>Export</span> <span class="dim live-dir" id="liveOutDir"></span></div>
+        <div class="live-export-row">
+          <label class="live-name">Name <input type="text" id="liveName" spellcheck="false"></label>
+          <button id="liveExportBtn" class="btn primary">Export</button>
+          <!-- Queues this edit whole (cuts, looks, music) and opens the next
+               clip that still needs this format (sequence.js sqQueueAdd). -->
+          <button id="liveQueueAdd" class="btn ghost" title="Queue this edit and open the next clip">Add to Queue</button>
+          <button id="liveFolderBtn" class="btn ghost small">Open folder</button>
+        </div>
+        <!-- Verticals only: with a caption the final goes to Metricool after
+             export (IG trial reel + TikTok + YouTube Short, next open 5:00pm);
+             blank, it isn't posted. The preset's tags go on the end (posting.py). -->
+        <div class="live-caption" id="liveCaptionWrap" hidden>
+          <div class="live-caption-head">
+            <label for="liveCaption">Caption</label>
+            <select id="liveTags" title="Hashtags added to the end of the caption"></select>
+            <span class="live-caption-count" id="liveCaptionCount"></span>
+          </div>
+          <textarea id="liveCaption" rows="2" spellcheck="true"
+                    placeholder="Blank = not posted. With a caption it goes to Metricool after export."></textarea>
+          <div class="live-caption-preview" id="liveCaptionPreview"></div>
+        </div>
+        <div class="export-summary" id="liveSummary"></div>
+        <div id="liveQueue" class="queued-list"></div>
+        <button id="liveQueueRun" class="btn ghost queue-run" disabled>Export Queue</button>
+        <div class="job-progress" id="liveProgress" hidden>
+          <div class="bar"><div class="fill" id="liveFill"></div></div>
+          <span id="livePct">0%</span>
+        </div>
+        <div class="export-done" id="liveDone" hidden></div>
+        <div class="error" id="liveError" hidden></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ SETTINGS ============ -->
+<div id="settingsModal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h1>Settings</h1>
+      <button id="settingsClose" class="btn ghost small">Close</button>
+    </div>
+    <div class="setting-row">
+      <label>Recordings folder</label>
+      <div class="setting-val" id="val-recordings_dir"></div>
+      <button class="btn ghost small" data-pick="recordings_dir">Change</button>
+    </div>
+    <div class="setting-row">
+      <label>Stage 1 folder</label>
+      <div class="setting-val" id="val-stage1_dir"></div>
+      <button class="btn ghost small" data-pick="stage1_dir">Change</button>
+    </div>
+    <div class="setting-row">
+      <label>Stage 2 folder</label>
+      <div class="setting-val" id="val-stage2_dir"></div>
+      <button class="btn ghost small" data-pick="stage2_dir">Change</button>
+    </div>
+    <div class="setting-row">
+      <label>Clip archive</label>
+      <div class="setting-val" id="val-archive_dir"></div>
+      <button class="btn ghost small" data-pick="archive_dir">Change</button>
+    </div>
+    <div class="setting-row">
+      <label>Music library</label>
+      <div class="setting-val" id="val-music_dir"></div>
+      <button class="btn ghost small" data-pick="music_dir">Change</button>
+    </div>
+    <div class="setting-row">
+      <label>Sound effects</label>
+      <div class="setting-val" id="val-sfx_dir"></div>
+      <button class="btn ghost small" data-pick="sfx_dir">Change</button>
+    </div>
+    <div class="setting-row">
+      <label>AirKirbyLIVE folder</label>
+      <div class="setting-val" id="val-live_dir"></div>
+      <button class="btn ghost small" data-pick="live_dir">Change</button>
+    </div>
+    <div class="setting-row">
+      <label>Downloads folder</label>
+      <div class="setting-val" id="val-downloads_dir"></div>
+      <button class="btn ghost small" data-pick="downloads_dir">Change</button>
+    </div>
+    <div class="hint">Lossless rough cuts land in Stage 1, grouped into a subfolder per
+    VOD. Finished vertical exports land in Stage 2. They must be different folders,
+    because a clip counts as done once its output exists on the Stage 2 side.
+    The clip archive has a folder per tag: tagging a clip on the Clips
+    screen copies it into that tag's folder. Horizontal edits pick songs from the
+    music library and export into the AirKirbyLIVE folder.</div>
+    <div class="setting-row setting-scroll">
+      <label for="setScroll">Timeline scroll</label>
+      <input id="setScroll" type="range" min="1" max="40" step="1">
+      <span class="dim" id="setScrollVal"></span>
+    </div>
+    <div class="hint">How far one notch of the mouse wheel moves the timeline, as a share of what's on screen
+    (8% to start). A trackpad moves it by however far you swipe.</div>
+    <div class="setting-sub">Clip Catcher</div>
+    <div class="hint">Raw files are deleted by themselves once the compressed copy, the YouTube upload and
+    the Dropbox audio all check out. Every recording uploads to YouTube.</div>
+    <div class="setting-row cc-num">
+      <label for="setCompDays">Archive after</label>
+      <input id="setCompDays" type="number" min="2" max="3650" step="1">
+      <span class="dim">days: then the compressed copy is offered for archiving (Kept ones stay in Dropbox)</span>
+    </div>
+    <div class="setting-row cc-num">
+      <label for="setWarnDays">Archiving soon</label>
+      <input id="setWarnDays" type="number" min="0" max="60" step="1">
+      <span class="dim">days before a deadline</span>
+    </div>
+    <div class="setting-row cc-num">
+      <label for="setFreeGb">Low space warning</label>
+      <input id="setFreeGb" type="number" min="0" max="20000" step="10">
+      <span class="dim">GB free on P:</span>
+    </div>
+    <div class="setting-row cc-desc">
+      <label for="setYtDesc">YouTube description</label>
+      <textarea id="setYtDesc" rows="9" spellcheck="false"></textarea>
+    </div>
+    <div class="hint">Used for every upload. <b>{date}</b> becomes the day it was streamed, like
+    "October 7, 2026".</div>
+    <div class="hint">Nothing is ever deleted on its own. A file only goes when you confirm it in
+    Review deletions, and only once everything after it is backed up.</div>
+    <div class="setting-sub">Twitch clips</div>
+    <div class="setting-row">
+      <label>Twitch</label>
+      <div class="setting-val" id="twStatus">Checking&hellip;</div>
+      <button class="btn ghost small" id="twConnectBtn">Connect</button>
+    </div>
+    <div id="twForm" hidden>
+      <div class="setting-row tw-row">
+        <label for="twClientId">Client ID</label>
+        <input id="twClientId" type="text" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="setting-row tw-row">
+        <label for="twSecret">Client Secret</label>
+        <input id="twSecret" type="password" autocomplete="off">
+      </div>
+      <div class="tw-actions"><button class="btn primary small" id="twSave">Connect Twitch</button></div>
+      <div class="hint">From <b>dev.twitch.tv/console</b>: Register Your Application (any name,
+      OAuth Redirect URL <b>http://localhost</b>, category Application Integration, client type
+      Confidential), then Manage, copy the Client ID and click New Secret. Saved on this PC only, and it
+      can only read public things like clips.</div>
+    </div>
+    <div class="setting-sub">YouTube uploads + Dropbox backups</div>
+    <div class="setting-row">
+      <label>YouTube</label>
+      <div class="setting-val" id="acct-youtube-status">Checking&hellip;</div>
+      <button class="btn ghost small" data-acct-toggle="youtube">Connect</button>
+    </div>
+    <div class="acct-warn" id="acct-youtube-warn" hidden></div>
+    <div id="acct-youtube-form" hidden>
+      <div class="setting-row tw-row">
+        <label for="acct-youtube-id">Client ID</label>
+        <input id="acct-youtube-id" type="text" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="setting-row tw-row">
+        <label for="acct-youtube-secret">Client secret</label>
+        <input id="acct-youtube-secret" type="password" autocomplete="off">
+      </div>
+      <div class="tw-actions">
+        <button class="btn ghost small" data-acct-disconnect="youtube" hidden>Disconnect</button>
+        <button class="btn primary small" data-acct-signin="youtube">Sign in with Google</button>
+      </div>
+      <div class="hint">From your Google Cloud project: Google Auth Platform, then Clients, then your Desktop app. When Google asks which account to use, pick the <b>AirKirby VODs</b> channel. If it says "Google hasn't verified this app", click Advanced, then Go to AirKirby Clip Catcher: it's your own app.</div>
+    </div>
+    <div class="setting-row">
+      <label>Dropbox</label>
+      <div class="setting-val" id="acct-dropbox-status">Checking&hellip;</div>
+      <button class="btn ghost small" data-acct-toggle="dropbox">Connect</button>
+    </div>
+    <div class="acct-warn" id="acct-dropbox-warn" hidden></div>
+    <div id="acct-dropbox-form" hidden>
+      <div class="setting-row tw-row">
+        <label for="acct-dropbox-id">App key</label>
+        <input id="acct-dropbox-id" type="text" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="setting-row tw-row" id="acct-dropbox-paste" hidden>
+        <label for="acct-dropbox-code">Code from Dropbox</label>
+        <input id="acct-dropbox-code" type="text" autocomplete="off" spellcheck="false"
+               placeholder="Click Allow in the new tab, then paste the code it shows">
+      </div>
+      <div class="tw-actions">
+        <button class="btn ghost small" data-acct-disconnect="dropbox" hidden>Disconnect</button>
+        <button class="btn primary small" data-acct-signin="dropbox">Sign in with Dropbox</button>
+        <button class="btn primary small" data-acct-code="dropbox" hidden>Connect</button>
+      </div>
+      <div class="hint">Uses your <b>Marker Sync</b> Dropbox app (its key is filled in from the phone app). Sign in, click Allow, then paste the code Dropbox shows. Everything goes in its <b>Clip Catcher</b> subfolder, which must be left out of Dropbox's sync on this PC.</div>
+    </div>
+    <div class="setting-sub">Posting</div>
+    <div class="setting-row">
+      <label>Metricool</label>
+      <div class="setting-val" id="acct-metricool-status">Checking&hellip;</div>
+      <button class="btn ghost small" id="mcDisconnect" hidden>Disconnect</button>
+      <button class="btn primary small" id="mcSignin">Sign in</button>
+    </div>
+    <div class="acct-warn" id="acct-metricool-warn" hidden></div>
+    <div class="hint">Captioned verticals post here by themselves: Instagram trial reel, TikTok and YouTube Short, at the next open 5:00pm. Sign in opens Metricool in a new tab; approve <b>AirKirby Content Core</b> and it comes back here.</div>
+    <div class="setting-row setting-keys">
+      <label>Hotkeys</label>
+      <span class="dim">Every key for cutting, marking, editing and the script</span>
+      <button id="settingsKeys" class="btn ghost small">Change</button>
+    </div>
+    <div class="acct-ok" id="settingsOk" hidden></div>
+    <div class="error" id="settingsError" hidden></div>
+    <div class="modal-foot">
+      <button id="settingsSave" class="btn primary">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CLIP CATCHER: REVIEW DELETIONS ============ -->
+<div id="ccReviewModal" class="modal" hidden>
+  <div class="modal-card cc-review-card" role="dialog" aria-label="Review deletions">
+    <div class="modal-head">
+      <h1 id="ccReviewTitle">Review deletions</h1>
+      <button id="ccReviewClose" class="btn ghost small">Close</button>
+    </div>
+    <div id="ccReviewBody" class="cc-review-body"></div>
+    <div class="cc-perm" id="ccReviewPerm">Deleting is permanent. Files this big skip the Recycle Bin.</div>
+    <div class="error" id="ccReviewError" hidden></div>
+    <div class="modal-foot cc-review-foot">
+      <span class="dim" id="ccReviewTotal"></span>
+      <button id="ccReviewCancel" class="btn ghost">Cancel</button>
+      <button id="ccReviewConfirm" class="btn danger" disabled>Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CLIP CATCHER: ARCHIVE (two steps) ============ -->
+<div id="ccArchiveModal" class="modal" hidden>
+  <div class="modal-card cc-review-card" role="dialog" aria-label="Archive">
+    <div class="modal-head">
+      <h1 id="ccArchiveTitle">Archive</h1>
+      <button id="ccArchiveClose" class="btn ghost small">Close</button>
+    </div>
+    <div id="ccArchiveBody" class="cc-review-body"></div>
+    <div class="error" id="ccArchiveError" hidden></div>
+    <div class="modal-foot cc-review-foot">
+      <button id="ccArchiveCancel" class="btn ghost">Cancel</button>
+      <button id="ccArchiveNext" class="btn primary" disabled>Continue</button>
+    </div>
+  </div>
+</div>
+<div id="ccFinalModal" class="modal" hidden>
+  <div class="modal-card narrow" role="alertdialog" aria-label="Archive: delete the video?">
+    <div class="modal-head"><h1>Delete the video, keep the audio?</h1></div>
+    <div id="ccFinalBody" class="cc-final-body"></div>
+    <div class="modal-foot cc-review-foot">
+      <button id="ccFinalNo" class="btn ghost">Cancel</button>
+      <button id="ccFinalYes" class="btn danger">Archive it</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ RECORDINGS: DELETE EVERYTHING (two steps) ============
+     1. every copy that goes; 2. type the recording's date and length
+     (recordings.js, "Delete everything"). -->
+<div id="recDelModal" class="modal" hidden>
+  <div class="modal-card narrow" role="alertdialog" aria-labelledby="recDelTitle">
+    <div class="modal-head">
+      <h1 id="recDelTitle">Delete everything?</h1>
+      <button id="recDelClose" class="btn ghost small">Cancel</button>
+    </div>
+    <div id="recDelBody" class="rd-body"></div>
+    <div class="error" id="recDelError" hidden></div>
+    <div class="modal-foot cc-review-foot">
+      <button id="recDelCancel" class="btn ghost">Cancel</button>
+      <button id="recDelNext" class="btn danger" disabled>Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ EXPORT NAME ============ -->
+<!-- Audio tracks moved out of the page and into a modal: it's a thing you
+     open, adjust, and close, and keeping it inline pushed the timeline and
+     segments down the page. Waveform generation lives here too, next to each
+     track, so "which lanes do I want drawn" is answered in the same place as
+     "what am I hearing" instead of in a separate popover. -->
+<div id="audioModal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h1>Audio tracks</h1>
+      <button id="audioClose" class="btn ghost small">Close</button>
+    </div>
+    <div class="mixer-state" id="mixerState" hidden>
+      <div class="mixer-line">
+        <span class="mixer-msg"></span>
+        <div class="mixer-actions">
+          <button id="dropMixerBtn" class="btn ghost small">Native audio</button>
+          <button id="loadMixerBtn" class="btn ghost small">Load mixer for this view</button>
+        </div>
+      </div>
+      <div class="mixer-hint dim" id="mixerHint"></div>
+      <div class="err small" id="mixerError" hidden></div>
+    </div>
+    <div class="audio-legend dim">
+      <span>M mute (affects export) &middot; S solo (preview only) &middot; H hide lane</span>
+      <span>Wave = draw this track on the timeline</span>
+    </div>
+    <div id="audioRows"></div>
+    <div class="wave-gen-foot">
+      <div class="wave-pop-prog" id="waveGenProg" hidden>
+        <div class="bar"><div class="fill" id="waveGenFill"></div></div>
+        <span class="dim" id="waveGenStatus"></span>
+      </div>
+      <div class="err small" id="waveGenError" hidden></div>
+    </div>
+  </div>
+</div>
+
+<div id="renameModal" class="modal" hidden>
+  <div class="modal-card narrow">
+    <div class="modal-head">
+      <h1>Export as</h1>
+      <button id="renameCancel" class="btn ghost small">Cancel</button>
+    </div>
+    <input id="renameInput" type="text" spellcheck="false" autocomplete="off">
+    <div class="rename-path" id="renamePath"></div>
+    <div class="err small" id="renameError" hidden></div>
+    <div class="modal-foot">
+      <button id="renameOk" class="btn primary">Add to Queue</button>
+    </div>
+  </div>
+</div>
+
+<div id="phoneModal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h1 id="pmTitle">Add to phone</h1>
+      <button id="pmCancel" class="btn ghost small">Cancel</button>
+    </div>
+    <div class="pm-file">
+      <div class="pm-name" id="pmName"></div>
+      <div class="dim pm-path" id="pmPath"></div>
+    </div>
+    <div class="setting-row">
+      <label for="pmVod">Twitch VOD</label>
+      <select id="pmVod"></select>
+      <button id="pmVodRefresh" class="btn ghost small" title="Ask Twitch for the latest VODs">Refresh</button>
+    </div>
+    <div class="setting-row">
+      <label for="pmStart">Starts in the VOD at</label>
+      <input id="pmStart" type="text" spellcheck="false" autocomplete="off" placeholder="h:mm:ss">
+      <span></span>
+    </div>
+    <div class="hint" id="pmReason"></div>
+    <div class="pm-prog" id="pmProg" hidden>
+      <div class="bar"><div class="fill" id="pmFill"></div></div>
+      <span class="dim" id="pmStatus"></span>
+    </div>
+    <div class="error" id="pmError" hidden></div>
+    <div class="modal-foot">
+      <button id="pmSend" class="btn primary">Send to phone</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MARKERS: note, tags, hotkeys ============ -->
+<div id="mkEditModal" class="modal" hidden>
+  <div class="modal-card narrow" role="dialog" aria-labelledby="mkEdTitle">
+    <div class="modal-head mk-ed-head" title="Drag to move it (it opens there next time). Double-click to center it.">
+      <h1 id="mkEdTitle">Marker</h1>
+      <button id="mkEdDelete" class="btn ghost small mk-danger">Delete</button>
+    </div>
+    <input id="mkEdNote" type="text" maxlength="200" autocomplete="off"
+           placeholder="What happened? (optional)" aria-label="Note">
+    <div class="mk-ed-label">Tags <span class="dim">Alt+1&hellip;9 toggles them while you type</span></div>
+    <div id="mkEdTags" class="mk-chips"></div>
+    <div id="mkEdNew" class="mk-newtag" hidden>
+      <input id="mkEdNewName" type="text" maxlength="40" autocomplete="off" placeholder="Tag name" aria-label="New tag name">
+      <input id="mkEdNewSuffix" type="text" maxlength="12" autocomplete="off" spellcheck="false"
+             placeholder="SUFFIX" aria-label="Suffix">
+      <button id="mkEdNewAdd" class="btn ghost small">Add</button>
+    </div>
+    <div class="mk-ed-label">Clip <span class="dim">a stretch around the marker, to export or use in Premiere</span></div>
+    <div id="mkEdClip" class="mk-ed-clip"></div>
+    <div class="mk-ed-label">Color <span class="dim">the flag and its row in the list</span></div>
+    <div id="mkEdColor"></div>
+    <div class="err small" id="mkEdErr" hidden></div>
+    <div class="modal-foot mk-ed-foot">
+      <span class="dim">Enter saves &middot; Esc closes without saving</span>
+      <button id="mkEdCancel" class="btn ghost">Close</button>
+      <button id="mkEdSave" class="btn primary">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="mkTagsModal" class="modal" hidden>
+  <div class="modal-card narrow" role="dialog" aria-label="Tags">
+    <div class="modal-head">
+      <h1>Tags</h1>
+      <button id="mkTagsClose" class="btn ghost small">Close</button>
+    </div>
+    <div class="hint mk-tags-hint">A tag's suffix is added to the marker's name in Premiere. Click a tag to
+    rename it or change its suffix or color: every marker with it follows, on your phone and in the CSVs.</div>
+    <form id="mkTagsForm" class="mk-newtag">
+      <input id="mkTagName" type="text" maxlength="40" autocomplete="off" placeholder="New tag name" aria-label="New tag name">
+      <input id="mkTagSuffix" type="text" maxlength="12" autocomplete="off" spellcheck="false"
+             placeholder="SUFFIX" aria-label="Suffix">
+      <button class="btn primary small">Add</button>
+    </form>
+    <div class="err small" id="mkTagsErr" hidden></div>
+    <div id="mkTagsList" class="mk-tag-list"></div>
+  </div>
+</div>
+
+<div id="mkExportModal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-labelledby="mkExTitle">
+    <div class="modal-head">
+      <h1 id="mkExTitle">Export clips</h1>
+      <button id="mkExClose" class="btn ghost small">Close</button>
+    </div>
+    <div class="hint mk-ex-hint">Each marker's clip is cut out of the recording without re-encoding, like
+    LosslessCut, into <b id="mkExDest"></b>, named like the marker in Premiere. A cut starts at the
+    keyframe just before the clip, so it can begin a moment early.</div>
+    <div class="mk-ex-tools">
+      <label class="mk-ex-all"><input type="checkbox" id="mkExAll"> All</label>
+      <span class="dim mk-small" id="mkExNote"></span>
+    </div>
+    <div id="mkExList" class="mk-ex-list"></div>
+    <div class="pm-prog" id="mkExProg" hidden>
+      <div class="bar"><div class="fill" id="mkExFill"></div></div>
+      <span class="dim" id="mkExPct"></span>
+    </div>
+    <div class="export-done" id="mkExDone" hidden></div>
+    <div class="error" id="mkExErr" hidden></div>
+    <div class="modal-foot mk-ex-foot">
+      <button id="mkExFolder" class="btn ghost small">Open folder</button>
+      <button id="mkExGo" class="btn primary">Export</button>
+    </div>
+  </div>
+</div>
+
+<div id="mkKeysModal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-label="Hotkeys">
+    <div class="modal-head">
+      <h1>Hotkeys</h1>
+      <button id="mkKeysClose" class="btn ghost small">Close</button>
+    </div>
+    <div class="hint mk-keys-hint">Click a key to change it, then press the new one (Ctrl, Alt and Shift
+    combos work). Esc cancels. Taking a key another action in the same set uses leaves that one without
+    a key. A recording's workspace runs both the Markers and the Cutting keys: where they share one, I / O
+    set a picked marker's clip (the segment otherwise) and Ctrl+Z undoes whichever changed last. Script
+    has the markers' keys as well as its own, so those two share.</div>
+    <div id="mkKeysList" class="mk-keys"></div>
+    <div class="mk-keys-note" id="mkKeysNote"></div>
+    <div class="modal-foot">
+      <button id="mkKeysReset" class="btn ghost small">Reset to defaults</button>
+    </div>
+  </div>
+</div>
+
+<!-- Timeline editor: right-click menu, and Premiere's Speed/Duration dialog
+     (right-click a part > Speed/Duration, or Ctrl+R). sequence.js. -->
+<div id="sqCtx" class="ov-menu sq-ctx" role="menu" hidden></div>
+<div id="speedModal" class="modal" hidden>
+  <div class="modal-card narrow speed-card" role="dialog" aria-labelledby="speedTitle">
+    <div class="modal-head">
+      <h1 id="speedTitle">Speed / Duration</h1>
+      <span class="dim" id="speedPart"></span>
+    </div>
+    <div class="speed-fields">
+      <label>Speed <span class="speed-box"><input type="number" id="speedPct" min="10" max="1000" step="1"> %</span></label>
+      <label>Duration <input type="text" id="speedDur" spellcheck="false" autocomplete="off"></label>
+    </div>
+    <input type="range" id="speedSlider" class="speed-slider" min="0" max="1000" step="1" aria-label="Speed">
+    <div class="speed-picks" id="speedPicks"></div>
+    <div class="hint" id="speedNote">The parts after it move to make room, and its sound speeds up or slows down with it (pitch too).</div>
+    <div class="error" id="speedErr" hidden></div>
+    <div class="modal-foot speed-foot">
+      <button id="speedCancel" class="btn ghost">Cancel</button>
+      <button id="speedOk" class="btn primary">OK</button>
+    </div>
+  </div>
+</div>
+<script src="../config.js?v=202612160201"></script>
+<script src="../acc-host.js?v=202612160201"></script>
+<script src="app.js?v=202612160201"></script>
+<script src="home.js?v=202612160201"></script>
+<script src="recordings.js?v=202612160201"></script>
+<script src="editor.js?v=202612160201"></script>
+<script src="sequence.js?v=202612160201"></script>
+<script src="text.js?v=202612160201"></script>
+<script src="overlay.js?v=202612160201"></script>
+<script src="join.js?v=202612160201"></script>
+<script src="clips.js?v=202612160201"></script>
+<script src="marks.js?v=202612160201"></script>
+<script src="richdoc.js?v=202612160201"></script>
+<script src="script.js?v=202612160201"></script>
+<script src="transcript.js?v=202612160201"></script>
+<script src="download.js?v=202612160201"></script>
+<script src="finals.js?v=202612160201"></script>
+<script src="../acc-desk.js?v=202612160201"></script>
+</body>
+</html>

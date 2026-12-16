@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://player.twitch.tv https://www.youtube.com; frame-src https://player.twitch.tv https://embed.twitch.tv https://www.youtube.com; style-src 'self'; img-src 'self' data: blob:; media-src https://*.cloudfront.net https://*.twitch.tv https://*.ttvnw.net https://*.dropboxusercontent.com; connect-src https://api.dropboxapi.com https://content.dropboxapi.com https://*.dropboxusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="theme-color" content="#0e1014">
 <link rel="icon" type="image/png" href="icon-192.png">
-<link rel="stylesheet" href="desk.css?v=1">
+<link rel="stylesheet" href="desk.css?v=2">
 <title>AirKirby Content Core</title>
 </head>
 <body>
@@ -50,6 +50,7 @@
 <!-- Recordings -->
 <section id="screen-list" class="screen" hidden>
   <header class="bar">
+    <button class="menu-btn" type="button" data-menu aria-label="Menu" aria-haspopup="true" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
     <h1 class="title">Recordings</h1>
     <span class="grow"></span>
     <span id="list-pc" class="pc-state"></span>
@@ -74,6 +75,7 @@
 <!-- Workspace -->
 <section id="screen-work" class="screen work" hidden>
   <header class="bar">
+    <button class="menu-btn" type="button" data-menu aria-label="Menu" aria-haspopup="true" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
     <button id="back" class="btn ghost" type="button" title="Back to the recordings (Esc twice)">&#8249; Recordings</button>
     <h1 id="work-title" class="title"></h1>
     <span id="work-sub" class="dim small"></span>
@@ -106,6 +108,7 @@
       <div class="tabs" role="tablist">
         <button class="tab" data-tab="markers" role="tab" type="button">Markers <span id="count-markers" class="count"></span></button>
         <button class="tab" data-tab="clips" role="tab" type="button">Clips <span id="count-clips" class="count"></span></button>
+        <button class="tab" data-tab="tr" role="tab" type="button">Transcript</button>
       </div>
 
       <!-- Marker editor: shows while a marker is picked -->
@@ -144,6 +147,22 @@
         <ul id="send-list" class="mlist"></ul>
         <h3>From the PC</h3>
         <div id="work-clips" class="clip-list"></div>
+      </div>
+
+      <!-- What was said: Aaron's mic and voice chat, made on his PC after each stream. -->
+      <div id="tab-tr" class="tab-body tr-tab" hidden>
+        <div class="tr-head">
+          <span class="speed tr-who" id="tr-who" role="group" aria-label="Whose words">
+            <button type="button" data-who="both" title="Mic and voice chat together, by time">Both</button>
+            <button type="button" data-who="mic" title="Only what Aaron said">Mic</button>
+            <button type="button" data-who="vc" title="Only voice chat">VC</button>
+          </span>
+          <span class="dim small" id="tr-count"></span>
+          <span class="grow"></span>
+          <label class="check small" title="Keep the line being said in view as the video plays"><input id="tr-follow" type="checkbox" checked> Follow</label>
+        </div>
+        <input id="tr-find" class="input small tr-find" type="search" placeholder="Find in the transcript">
+        <ul id="tr-list" class="tr-list"></ul>
       </div>
     </aside>
   </div>
@@ -186,9 +205,14 @@
 
 <div id="toast" class="toast" hidden></div>
 
+<!-- The menu (top left): Streams is this page; Editor is ACC's timeline editor (acc/). -->
+<nav id="nav-menu" class="nav-menu" hidden>
+  <a class="nav-item on" href="./desk.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 1-1h12l-3 5 3 5H5"></path></svg><span>Streams</span><span class="dim small">marking</span></a>
+  <a class="nav-item" href="./acc/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"></circle><path d="M8.12 8.12 12 12M20 4 8.12 15.88"></path><circle cx="6" cy="18" r="3"></circle><path d="M14.8 14.8 20 20"></path></svg><span>Editor</span><span class="dim small">vertical editor</span></a>
+</nav>
 <script src="config.js"></script>
 <script src="https://player.twitch.tv/js/embed/v1.js"></script>
 <script src="yt.js?v=1"></script>
-<script src="desk.js?v=2"></script>
+<script src="desk.js?v=3"></script>
 </body>
 </html>
