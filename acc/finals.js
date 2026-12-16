@@ -56,6 +56,8 @@ async function loadFinals() {
 
 /* ---- the caption editor (a final with none, or a scheduled post) ---- */
 
+const fnSlotOf = (cid) => (FN.data?.slots || []).find((s) => (s.campaign || null) === (cid || null)) || null;
+
 function fnTags(name) { return (FN.data?.presets || []).find((p) => p.name === name)?.tags || ""; }
 
 function fnFull(text, preset) {
@@ -65,13 +67,18 @@ function fnFull(text, preset) {
   return tags && !text.endsWith(tags) ? `${text} ${tags}` : text;
 }
 
-function fnEditor(key, text, preset, saveLabel) {
+function fnEditor(key, text, preset, saveLabel, withCampaign) {
   const presets = FN.data?.presets || [];
   const opts = [`<option value="">No hashtags</option>`, ...presets.map((p) =>
     `<option value="${fnEsc(p.name)}"${p.name === preset ? " selected" : ""}>${fnEsc(p.name)}</option>`)].join("");
+  // A final with no caption yet can join a campaign (its own daily slot, e.g. RLCRAFT at 10:00am).
+  const camps = withCampaign ? FN.data?.campaigns || [] : [];
+  const copts = camps.length ? `<select data-ed-camp title="A campaign posts on its own daily slot">
+      <option value="">No campaign · 5:00pm</option>
+      ${camps.map((c) => `<option value="${fnEsc(c.id)}">${fnEsc(c.name)} · ${fnEsc(fnSlotOf(c.id)?.label || c.time)}</option>`).join("")}</select>` : "";
   return `
     <div class="fn-edit" data-editor="${fnEsc(key)}">
-      <div class="fn-edit-head"><span>Caption</span><select data-ed-tags>${opts}</select></div>
+      <div class="fn-edit-head"><span>Caption</span>${copts}<select data-ed-tags>${opts}</select></div>
       <textarea data-ed-text spellcheck="true" placeholder="What it says on every network (and the YouTube title)">${fnEsc(text)}</textarea>
       <div class="fn-edit-foot">
         <span class="fn-edit-prev" data-ed-prev></span>
@@ -147,7 +154,8 @@ function fnRender() {
               <button class="btn primary small" data-retry="${fnEsc(r.id)}">Retry</button>`;
     } else if (r.status === "scheduled") {
       working = working || !!r.archive_pending;
-      state = `Scheduled for ${fnDay(r.day)}, 5:00pm · moves to Archieve once nothing has it open`;
+      const camp = (d.campaigns || []).find((c) => c.id === r.campaign);
+      state = `Scheduled for ${fnDay(r.day)}, ${fnEsc(r.label || "5:00pm")}${camp ? ` (${fnEsc(camp.name)})` : ""} · moves to Archieve once nothing has it open`;
     } else {
       state = fnEsc(r.status);
     }
@@ -171,7 +179,7 @@ function fnRender() {
         <span class="dim fn-when">${fnWhen(file.mtime)}</span>
         <div class="fn-actions">${busy ? `<span class="dim">Working…</span>` : acts}</div>
       </div>
-      ${FN.edit === key ? fnEditor(key, "", d.last ?? (d.presets || [])[0]?.name ?? "", "Post it") : ""}
+      ${FN.edit === key ? fnEditor(key, "", d.last ?? (d.presets || [])[0]?.name ?? "", "Post it", true) : ""}
       ${FN.playing === file.name ? `<div class="fn-preview"><video src="/api/media?path=${encodeURIComponent(file.path)}" controls autoplay playsinline></video></div>` : ""}`;
   });
   $("fnFolder").textContent = f.folder || "";
@@ -185,12 +193,13 @@ function fnRender() {
   const sched = posts.filter((p) => p.status === "scheduled" && p.day >= today && p.pending !== false)
     .sort((a, b) => a.day.localeCompare(b.day));
   $("fnSchedHead").hidden = !sched.length;
-  const openDays = d.open_days || [];
   fnSet("fnSched", sched.map((p) => {
     const key = "s:" + p.id, busy = FN.busy.has(key);
+    const openDays = fnSlotOf(p.campaign)?.open_days || (p.campaign ? [] : d.open_days || []);
+    const off = p.label && p.label !== "5:00pm";
     return `
       <div class="fn-row">
-        <span class="fn-badge">${fnDay(p.day)}</span>
+        <span class="fn-badge"${off ? ` title="${fnEsc(p.label)} slot"` : ""}>${fnDay(p.day)}${off ? `<br><small>${fnEsc(p.label)}</small>` : ""}</span>
         <div class="fn-main">
           <div class="fn-cap">${fnEsc(p.caption)}</div>
           <div class="fn-sub">${fnEsc(p.name)}</div>
@@ -245,7 +254,14 @@ $("screen-finals").addEventListener("input", (e) => {
   if (e.target.matches("[data-ed-text]")) fnEditorSync(e.target.closest("[data-editor]"));
 });
 $("screen-finals").addEventListener("change", (e) => {
-  if (e.target.matches("[data-ed-tags]")) fnEditorSync(e.target.closest("[data-editor]"));
+  if (e.target.matches("[data-ed-camp]")) {           // a campaign brings its hashtags
+    const box = e.target.closest("[data-editor]");
+    const c = (FN.data?.campaigns || []).find((x) => x.id === e.target.value);
+    const tags = box.querySelector("[data-ed-tags]");
+    const want = c ? c.preset : FN.data?.last;
+    if (want && [...tags.options].some((o) => o.value === want)) tags.value = want;
+  }
+  if (e.target.matches("[data-ed-tags], [data-ed-camp]")) fnEditorSync(e.target.closest("[data-editor]"));
 });
 
 $("screen-finals").addEventListener("click", async (e) => {
@@ -274,9 +290,10 @@ $("screen-finals").addEventListener("click", async (e) => {
   } else if ((el = b("[data-ed-save]"))) {
     const box = el.closest("[data-editor]"), key = box.dataset.editor;
     const text = box.querySelector("[data-ed-text]").value, preset = box.querySelector("[data-ed-tags]").value || null;
+    const campaign = box.querySelector("[data-ed-camp]")?.value || null;
     if (!text.trim()) { fnMsg("fnError", "Type a caption first."); return; }
     const ok = key.startsWith("f:")
-      ? await fnDo("/api/posting/caption", { name: key.slice(2), text, preset }, key)
+      ? await fnDo("/api/posting/caption", { name: key.slice(2), text, preset, campaign }, key)
       : await fnDo("/api/posting/edit", { id: key.slice(2), text, preset }, key);
     if (ok) { FN.edit = null; fnRender(); }
   } else if ((el = b("[data-move-save]"))) {

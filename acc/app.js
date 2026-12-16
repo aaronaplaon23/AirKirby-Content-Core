@@ -72,7 +72,7 @@ function fmtSize(bytes) {
 /* ---------- screens ---------- */
 // "home" is Storage (Clip Catcher's due dates and deletions); the app opens on
 // Recordings.
-const SCREENS = ["recordings", "clips", "finals", "home", "region", "editor", "script", "download"];
+const SCREENS = ["recordings", "clips", "finals", "uploads", "home", "region", "editor", "script", "download"];
 function show(name) {
   for (const s of SCREENS) $(`screen-${s}`).hidden = s !== name;
   closeMenu();
@@ -82,6 +82,7 @@ function show(name) {
   if (name !== "recordings" && typeof REC !== "undefined") { clearTimeout(REC.timer); recPreviewPause(); }
   if (name !== "script" && window.teardownScript) teardownScript();
   if (name !== "download" && typeof DL !== "undefined") clearTimeout(DL.timer);
+  if (name !== "uploads" && typeof UP !== "undefined") clearTimeout(UP.timer);
   if (name !== "finals" && typeof FN !== "undefined") {
     clearTimeout(FN.timer);
     fnStopVideos($("screen-finals"));
@@ -109,6 +110,7 @@ const SCREEN_LOAD = {
   home: () => loadHome(),
   download: () => loadDownloads(),
   finals: () => loadFinals(),
+  uploads: () => loadUploads(),
 };
 
 function openMenu() {
@@ -134,6 +136,18 @@ document.addEventListener("keydown", (e) => {
 }, true);
 document.querySelectorAll(".drawer-item").forEach((b) =>
   b.addEventListener("click", () => { show(b.dataset.go); SCREEN_LOAD[b.dataset.go](); }));
+
+// The shorts editor's page, at the bottom of the menu: open it or copy the link to send him.
+const DESK_EDITOR_URL = "https://aaronaplaon23.github.io/AirKirby-Content-Core/acc/";
+$("deskLink").href = DESK_EDITOR_URL;
+$("deskLink").textContent = DESK_EDITOR_URL.replace(/^https:\/\//, "");
+$("deskLinkCopy").addEventListener("click", async () => {
+  const b = $("deskLinkCopy");
+  try { await navigator.clipboard.writeText(DESK_EDITOR_URL); b.title = "Copied"; }
+  catch { b.title = "Couldn't copy, open the link and copy it from there"; }
+  b.classList.add("done");
+  setTimeout(() => { b.classList.remove("done"); b.title = "Copy the link"; }, 1500);
+});
 
 // The little note beside a menu item ("1 working", "5 to edit").
 function setNavMeta(id, text, cls) {

@@ -3024,7 +3024,7 @@ $("liveExportBtn").addEventListener("click", async () => {
     });
     const dir = S.format === "vertical" ? S.config.stage2_dir : S.config.live_dir;
     $("liveDone").textContent = `Saved ${job.result.name} (${fmtTime(job.result.dur)}) to ${dir}` +
-      (S.format !== "vertical" ? "" : job.result.caption ? " · caption saved for posting" : " · no caption, so it won't be posted");
+      (S.format !== "vertical" ? "" : job.result.caption ? ` · posts at the next open ${job.result.slot || "5:00pm"}` : " · no caption, so it won't be posted");
     $("liveDone").hidden = false;
   } catch (e) {
     $("liveError").textContent = "Export failed: " + e.message;
@@ -3044,12 +3044,15 @@ $("liveExportBtn").addEventListener("click", async () => {
    characters, so the count warns past that. Blank means the final isn't
    posted. It's saved with the edit (sqDoc), so a reopened clip keeps it. The
    caption lives in CAP.cur, not the page, so a save during opening can't
-   catch a half-filled box. */
-const CAP = { presets: [], last: null, ytMax: 100, loading: null, cur: { text: "", preset: null }, pickDefault: false };
+   catch a half-filled box. A campaign (RLCRAFT No Guide Challenge) posts on
+   its own daily slot instead of 5:00pm and brings its hashtag preset. */
+const CAP = { presets: [], campaigns: [], last: null, ytMax: 100, loading: null,
+  cur: { text: "", preset: null, campaign: null }, pickDefault: false };
 
 function capLoad() {
   CAP.loading ??= api("/api/posting/presets").then((d) => {
     CAP.presets = d.presets || [];
+    CAP.campaigns = d.campaigns || [];
     CAP.last = d.last ?? null;
     CAP.ytMax = d.yt_title_max || 100;
   }).catch(() => { CAP.loading = null; });
@@ -3065,7 +3068,10 @@ function capFull() {
   return tags && !text.endsWith(tags) ? `${text} ${tags}` : text;
 }
 
-function sqCaption() { return { text: CAP.cur.text.trim(), preset: CAP.cur.preset || null }; }
+function sqCaption() { return { text: CAP.cur.text.trim(), preset: CAP.cur.preset || null, campaign: CAP.cur.campaign || null }; }
+const capCampaign = () => CAP.campaigns.find((c) => c.id === CAP.cur.campaign) || null;
+// "10:00" -> "10:00am"
+const capClock = (t) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")}${h < 12 ? "am" : "pm"}`; };
 
 function capRender() {
   const full = capFull();
@@ -3077,19 +3083,31 @@ function capRender() {
   cnt.title = over ? `Past YouTube's ${CAP.ytMax}-character title limit: the Short's title is cut to fit`
     : "Length of the YouTube Short's title (the caption)";
   const pv = $("liveCaptionPreview");
-  pv.textContent = full || "No caption: this final won't be posted.";
+  const camp = capCampaign();
+  pv.textContent = full ? (camp ? `${full}\n${camp.name}: posts at the next open ${capClock(camp.time)}` : full)
+    : "No caption: this final won't be posted.";
   pv.classList.toggle("off", !full);
 }
 
 function capFillPresets() {
+  if (CAP.pickDefault) {                    // a new edit starts on the last campaign and preset used here
+    let last = null;
+    try { last = localStorage.getItem("acc.cap.campaign"); } catch {}
+    CAP.cur.campaign = CAP.campaigns.some((c) => c.id === last) ? last : null;
+    CAP.cur.preset = capCampaign()?.preset ?? CAP.last ?? CAP.presets[0]?.name ?? null;
+    CAP.pickDefault = false;
+  }
+  const cs = $("liveCampaign");
+  cs.innerHTML = "";
+  cs.append(new Option("No campaign · 5:00pm", ""));
+  for (const c of CAP.campaigns) cs.append(new Option(`${c.name} · ${capClock(c.time)}`, c.id));
+  if (!capCampaign()) CAP.cur.campaign = null;
+  cs.value = CAP.cur.campaign || "";
+  cs.hidden = !CAP.campaigns.length;
   const sel = $("liveTags");
   sel.innerHTML = "";
   sel.append(new Option("No hashtags", ""));
   for (const p of CAP.presets) sel.append(new Option(p.name, p.name));
-  if (CAP.pickDefault) {                    // a new edit starts on the last preset used
-    CAP.cur.preset = CAP.last ?? CAP.presets[0]?.name ?? null;
-    CAP.pickDefault = false;
-  }
   sel.value = [...sel.options].some((o) => o.value === (CAP.cur.preset || "")) ? CAP.cur.preset || "" : "";
   capRender();
 }
@@ -3097,7 +3115,7 @@ function capFillPresets() {
 function capOpen(ed, vertical) {
   $("liveCaptionWrap").hidden = !vertical;
   const c = ed?.caption && typeof ed.caption === "object" ? ed.caption : null;
-  CAP.cur = { text: String(c?.text || ""), preset: c ? c.preset || null : null };
+  CAP.cur = { text: String(c?.text || ""), preset: c ? c.preset || null : null, campaign: c ? c.campaign || null : null };
   CAP.pickDefault = !c || (!c.text && !c.preset);       // nothing chosen yet: last preset
   $("liveCaption").value = CAP.cur.text;
   capRender();
@@ -3108,6 +3126,15 @@ $("liveCaption").addEventListener("input", () => {
   CAP.cur.text = $("liveCaption").value;
   CAP.pickDefault = false;
   capRender();
+  sqSave();
+});
+$("liveCampaign").addEventListener("change", () => {
+  CAP.cur.campaign = $("liveCampaign").value || null;
+  try { localStorage.setItem("acc.cap.campaign", CAP.cur.campaign || ""); } catch {}
+  // A campaign brings its hashtags; back to no campaign, the last preset used.
+  CAP.cur.preset = capCampaign()?.preset ?? CAP.last ?? CAP.presets[0]?.name ?? null;
+  CAP.pickDefault = false;
+  capFillPresets();
   sqSave();
 });
 $("liveTags").addEventListener("change", () => {

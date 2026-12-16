@@ -62,6 +62,15 @@ header {
 .drawer-head { display: flex; align-items: center; gap: 10px; padding: 4px 6px; border-bottom: 1px solid var(--line); }
 .drawer-items { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; }
 .drawer-sep { margin: 0 16px; border-top: 1px solid var(--line); }
+.drawer-foot { margin-top: auto; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+.drawer-foot-label { font-size: 12px; color: var(--dim); margin-bottom: 4px; }
+.drawer-foot-row { display: flex; align-items: center; gap: 6px; }
+.drawer-foot-url { flex: 1; min-width: 0; font-size: 12.5px; color: var(--accent-hi); text-decoration: none;
+  overflow-wrap: anywhere; line-height: 1.35; }
+.drawer-foot-url:hover { text-decoration: underline; }
+#deskLinkCopy { width: 30px; height: 30px; }
+#deskLinkCopy svg { width: 16px; height: 16px; }
+#deskLinkCopy.done svg { stroke: var(--ok); }
 .drawer-item {
   display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 12px;
   background: transparent; border: 0; border-radius: 8px; color: var(--text); cursor: pointer;
@@ -1760,7 +1769,7 @@ input.cc-title-input { flex: 1; min-width: 0; font-size: 15px; font-weight: 600;
 .sq-inspector { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; min-height: 36px;
   padding: 6px 10px; margin-bottom: 8px; background: var(--panel-2); border-radius: 7px; font-size: 12.5px; }
 .sq-in-name { font-weight: 700; display: inline-flex; align-items: center; gap: 7px; max-width: 320px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  overflow-wrap: anywhere; line-height: 1.35; }
 .sq-in-name::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
 .sq-in-vol { display: inline-flex; align-items: center; gap: 8px; }
 .sq-in-vol input { width: 150px; accent-color: var(--t2); }
@@ -2117,3 +2126,35 @@ input.song-retag { width: 100%; padding: 3px 6px; font-size: 12px; margin-top: 2
 .fn-move { display: flex; align-items: center; gap: 8px; padding: 10px 10px 14px 112px; border-bottom: 1px solid var(--line);
   background: var(--panel); font-size: 13px; color: var(--dim); }
 
+
+/* Uploads (uploads.js): a finished short in, its campaign + caption, then
+   the daily slots ahead and how each upload stands. Reuses Finals' rows and
+   day grid (.fn-*); the textarea and count reuse the export caption box. */
+.up-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 6px; }
+.up-drop { display: flex; align-items: center; justify-content: center; min-height: 84px; padding: 12px 16px;
+  border: 1.5px dashed var(--line); border-radius: 8px; cursor: pointer; margin-bottom: 12px; text-align: center; }
+.up-drop:hover, .up-drop.over { border-color: var(--accent); background: rgba(145, 71, 255, .06); }
+.up-drop:has(input:disabled) { cursor: default; opacity: .7; }
+#upDropText { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+#upDropText b { font-size: 14px; font-weight: 600; }
+.up-file { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
+.up-file-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.up-fields { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.up-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); }
+.up-field:first-child { flex: 1; min-width: 260px; }
+.up-field select { padding: 7px 10px; font-size: 13px; }
+.up-card textarea { width: 100%; resize: vertical; min-height: 54px; padding: 7px 10px; background: var(--panel-2);
+  border: 1px solid var(--line); color: var(--text); border-radius: 6px; font: 13px/1.4 "Segoe UI", system-ui, sans-serif; }
+.up-card textarea:focus { outline: none; border-color: var(--accent); }
+.up-foot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.up-when { flex: 1; font-size: 13px; color: var(--dim); }
+.up-when b { color: var(--text); font-weight: 600; }
+.up-bar { height: 4px; border-radius: 2px; background: var(--panel-2); margin-top: 10px; overflow: hidden; }
+.up-fill { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+#upError.ok { color: var(--ok); }
+.up-chip { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+  background: var(--panel-2); color: var(--dim); vertical-align: 1px; margin-left: 6px; white-space: nowrap; }
+.up-chip.camp { background: rgba(255, 209, 102, .14); color: var(--t2); }
+.dl-list-head .up-chip { margin-left: 0; }
+#upList .fn-name { white-space: normal; }
+.fn-day.late { opacity: .45; }

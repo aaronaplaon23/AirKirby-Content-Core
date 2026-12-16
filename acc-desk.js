@@ -2,7 +2,9 @@
 
 /* The desk Editor's own screen, loaded after ACC's scripts (acc-host.js
    explains the whole setup). ACC's menu keeps only what works here: Streams
-   (back to the marking page) and Editor (this list). The list has the clips
+   (back to the marking page), Editor (this list) and Uploads (ACC's own
+   Uploads page: his finished shorts, posted by Aaron's PC; acc-host.js
+   answers its calls). The list has the clips
    Aaron sent (Clips > Send to editor on his PC), the editor's own files
    (dropped here: they upload to Dropbox and Aaron's PC gets them ready), and
    the exports with a download button. Opening a clip is ACC's own openClip,
@@ -34,7 +36,7 @@
 
   document.documentElement.classList.add("desk");
   const origShow = window.show;
-  window.show = (name) => origShow(name === "editor" ? "editor" : "clips");
+  window.show = (name) => origShow(name === "editor" || name === "uploads" ? name : "clips");
   window.loadRecordings = () => {};
   window.loadCutClips = () => { renderList(); poll(); };
   window.renderCutClips = renderList;
@@ -56,9 +58,10 @@
   // The menu: Streams (the marking page) and Editor (this list).
   const items = document.querySelector("#drawer .drawer-items");
   for (const b of document.querySelectorAll("#drawer .drawer-item")) {
-    if (b.dataset.go !== "clips") b.hidden = true;
+    if (b.dataset.go !== "clips" && b.dataset.go !== "uploads") b.hidden = true;
   }
   document.querySelectorAll("#drawer .drawer-sep").forEach((s) => { s.hidden = true; });
+  document.getElementById("drawerFoot")?.remove();  // Aaron's link to this page, not needed here
   const clipsItem = document.querySelector('#drawer .drawer-item[data-go="clips"]');
   if (clipsItem) clipsItem.querySelector(".drawer-label").textContent = "Editor";
   const streams = document.createElement("a");
@@ -196,7 +199,7 @@
       if (j.status === "done") {
         st.append(el("span", "state-pill done", "Ready"));
         if (j.result?.caption) {
-          const cap = el("span", "dim dk-cap", "Posts at the next free 5pm");
+          const cap = el("span", "dim dk-cap", `Posts at the next free ${j.result.slot || "5:00pm"}`);
           cap.title = j.result.caption;
           st.append(cap);
         }

@@ -155,7 +155,7 @@
     state: null, stateAt: 0, stateP: null,
     library: null, libraryAt: 0, libraryP: null,
     sent: new Map(),              // request id -> sent at (until the PC lists it as read)
-    local: { presets: null, overlays: null, setups: null },   // saved here, not yet republished by the PC
+    local: { presets: null, overlays: null, setups: null, uploads: [] },   // saved here, not yet republished by the PC
   };
 
   async function state(maxAgeMs = 3000) {
@@ -415,6 +415,17 @@
       return json({ rel: b.rel, tags });
     }],
 
+    // ---- Uploads: his finished shorts, posted by Aaron's PC (desk_edit.py) ----
+    ["GET", /^\/api\/posting\/uploads$/, async () => json(uploadsDoc(await state()))],
+    ["POST", /^\/api\/posting\/retry$/, async (m, q, init) => {
+      await request({ type: "post-retry", post: (await bodyJson(init)).id });
+      return json({ ok: true });
+    }],
+    ["POST", /^\/api\/posting\/incoming\/(retry|hide)$/, async (m, q, init) => {
+      await request({ type: `post-${m[1]}`, upload: (await bodyJson(init)).id });   // not "id": that names the inbox file
+      return json({ ok: true });
+    }],
+
     // ---- read at startup by pages the desk doesn't show (Recordings, markers) ----
     ["GET", /^\/api\/marks\/prefs$/, async () => json({})],
     ["GET", /^\/api\/(catcher\/home|marks\/clips|editor-clips)$/, async () => { throw new HttpError(404, "Not on the desk page"); }],
@@ -426,6 +437,34 @@
     ["POST", /^\/api\/clip\/rename$/, notHere],
     ["POST", /^\/api\/live\/join$/, notHere],
   ];
+
+  // The Uploads page's view: what the PC published, plus uploads sent from
+  // this page that the PC hasn't read yet.
+  function uploadsDoc(s) {
+    const h = s.hashtags || {};
+    const doc = s.uploads || { connected: false, slots: [], posts: [], incoming: [], calendar_error: null };
+    const read = new Set(s.requests || []);
+    DESK.local.uploads = DESK.local.uploads.filter((u) => !read.has(u.id) && Date.now() - u.at < 6 * 3600 * 1000);
+    const listed = new Set((doc.incoming || []).map((x) => x.id));
+    return {
+      presets: h.presets || [], last: h.last ?? null, campaigns: h.campaigns || [], yt_title_max: h.yt_title_max || 100,
+      ...doc,
+      incoming: [...DESK.local.uploads.filter((u) => !listed.has(u.id)).map((u) => ({ ...u, status: "sent" })), ...(doc.incoming || [])],
+    };
+  }
+
+  // The Uploads page's send (uploads.js calls this instead of the PC's upload
+  // route): the file into Dropbox, then a request for Aaron's PC to fetch it
+  // into TikTok Finals and post it.
+  window.ACC_UPLOAD_SHORT = async (file, caption, onProgress) => {
+    const id = newId("p");
+    const name = String(file.name || "short.mp4").replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").slice(0, 120);
+    const remote = `${REMOTE}/posts/${id}/${name}`;
+    await dbx.uploadBig(remote, file, onProgress);
+    await request({ type: "post-upload", id, name, remote, size: file.size, caption });
+    DESK.local.uploads.push({ id, name, size: file.size, campaign: caption.campaign || null, at: Date.now() });
+    DESK.stateAt = 0;
+  };
 
   async function route(url, init = {}) {
     const method = String(init.method || "GET").toUpperCase();

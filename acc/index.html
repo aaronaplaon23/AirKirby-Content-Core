@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AirKirby Content Core · Editor</title>
 <link rel="icon" type="image/png" href="../icon-192.png">
-<link rel="stylesheet" href="style.css?v=202612160201">
-<link rel="stylesheet" href="../acc-desk.css?v=202612160201">
+<link rel="stylesheet" href="style.css?v=202612161306">
+<link rel="stylesheet" href="../acc-desk.css?v=202612161306">
 </head>
 <body>
 
@@ -44,6 +44,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path></svg>
       <span class="drawer-label">Finals</span><span class="drawer-meta" id="navFinalsMeta"></span>
     </button>
+    <button type="button" class="drawer-item" data-go="uploads">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"></path></svg>
+      <span class="drawer-label">Uploads</span><span class="drawer-meta" id="navUploadsMeta"></span>
+    </button>
     <button type="button" class="drawer-item" data-go="script">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"></path></svg>
       <span class="drawer-label">Scripts</span><span class="drawer-meta"></span>
@@ -59,6 +63,16 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg>
       <span class="drawer-label">Download</span><span class="drawer-meta" id="navDlMeta"></span>
     </button>
+  </div>
+  <!-- The shorts editor's page (ACC's editor build on the desk page), to open or send him. -->
+  <div id="drawerFoot" class="drawer-foot">
+    <div class="drawer-foot-label">Editor's page</div>
+    <div class="drawer-foot-row">
+      <a id="deskLink" class="drawer-foot-url" target="_blank" rel="noopener" title="Open the shorts editor's page"></a>
+      <button type="button" id="deskLinkCopy" class="icon-btn" title="Copy the link" aria-label="Copy the link">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+      </button>
+    </div>
   </div>
 </nav>
 
@@ -144,6 +158,54 @@
     <div id="fnSched"></div>
     <div class="dl-list-head" id="fnMovedHead" hidden><h2>Moved to Archieve</h2><span class="dim dl-folder">last 7 days</span></div>
     <div id="fnMoved"></div>
+  </section>
+
+  <!-- ============ UPLOADS: finished shorts made outside ACC -> Metricool ============ -->
+  <section id="screen-uploads" hidden>
+    <!-- Uploads (uploads.js): a finished vertical, its campaign and caption;
+         it schedules like a captioned export (posting.py). A campaign has its
+         own daily slot (RLCRAFT No Guide Challenge = 10:00am), the rest go on
+         the 5:00pm line. Also the shorts editor's page on the desk. -->
+    <div class="screen-head">
+      <h1>Uploads</h1>
+      <div class="phone-head-actions">
+        <button id="upRefresh" class="btn ghost small">Refresh</button>
+      </div>
+    </div>
+    <div class="fn-connect" id="upConnect" hidden>
+      <span id="upConnectText">Metricool isn't connected.</span>
+      <button class="btn primary small" id="upConnectBtn">Open Settings</button>
+    </div>
+    <div class="up-card">
+      <label class="up-drop" id="upDrop">
+        <input type="file" id="upPick" accept=".mp4,.mov,.m4v,video/mp4,video/quicktime" hidden>
+        <span id="upDropText"><b>Drop a finished vertical short here</b><span class="dim">or click to pick it (MP4 or MOV)</span></span>
+        <span class="up-file" id="upFile" hidden>
+          <span class="up-file-name" id="upFileName"></span>
+          <span class="dim" id="upFileSize"></span>
+          <button type="button" class="btn ghost small" id="upClear">Change</button>
+        </span>
+      </label>
+      <div class="up-fields">
+        <label class="up-field"><span>Campaign</span><select id="upCampaign"></select></label>
+        <label class="up-field"><span>Hashtags</span><select id="upTags" title="Added to the end of the caption"></select></label>
+      </div>
+      <div class="live-caption-head">
+        <label for="upText">Caption</label>
+        <span class="live-caption-count" id="upCount"></span>
+      </div>
+      <textarea id="upText" rows="2" spellcheck="true" placeholder="What it says on every network (and the YouTube title)"></textarea>
+      <div class="live-caption-preview" id="upPreview"></div>
+      <div class="up-foot">
+        <span class="up-when" id="upWhen"></span>
+        <button class="btn primary" id="upGo" disabled>Upload and schedule</button>
+      </div>
+      <div class="up-bar" id="upBar" hidden><div class="up-fill" id="upFill"></div></div>
+    </div>
+    <div class="error" id="upError" hidden></div>
+    <div id="upSlots"></div>
+    <div class="dl-list-head"><h2>Uploaded</h2><span class="dim dl-folder">Instagram trial reel + TikTok + YouTube Short, one post each</span></div>
+    <div id="upList"></div>
   </section>
 
   <!-- ============ STORAGE: Clip Catcher ============
@@ -873,11 +935,13 @@
           <button id="liveFolderBtn" class="btn ghost small">Open folder</button>
         </div>
         <!-- Verticals only: with a caption the final goes to Metricool after
-             export (IG trial reel + TikTok + YouTube Short, next open 5:00pm);
+             export (IG trial reel + TikTok + YouTube Short, next open 5:00pm,
+             or its campaign's slot: RLCRAFT No Guide Challenge = 10:00am);
              blank, it isn't posted. The preset's tags go on the end (posting.py). -->
         <div class="live-caption" id="liveCaptionWrap" hidden>
           <div class="live-caption-head">
             <label for="liveCaption">Caption</label>
+            <select id="liveCampaign" title="A campaign posts on its own daily slot (RLCRAFT: 10:00am) and gets its Metricool tag"></select>
             <select id="liveTags" title="Hashtags added to the end of the caption"></select>
             <span class="live-caption-count" id="liveCaptionCount"></span>
           </div>
@@ -1339,23 +1403,24 @@
     </div>
   </div>
 </div>
-<script src="../config.js?v=202612160201"></script>
-<script src="../acc-host.js?v=202612160201"></script>
-<script src="app.js?v=202612160201"></script>
-<script src="home.js?v=202612160201"></script>
-<script src="recordings.js?v=202612160201"></script>
-<script src="editor.js?v=202612160201"></script>
-<script src="sequence.js?v=202612160201"></script>
-<script src="text.js?v=202612160201"></script>
-<script src="overlay.js?v=202612160201"></script>
-<script src="join.js?v=202612160201"></script>
-<script src="clips.js?v=202612160201"></script>
-<script src="marks.js?v=202612160201"></script>
-<script src="richdoc.js?v=202612160201"></script>
-<script src="script.js?v=202612160201"></script>
-<script src="transcript.js?v=202612160201"></script>
-<script src="download.js?v=202612160201"></script>
-<script src="finals.js?v=202612160201"></script>
-<script src="../acc-desk.js?v=202612160201"></script>
+<script src="../config.js?v=202612161306"></script>
+<script src="../acc-host.js?v=202612161306"></script>
+<script src="app.js?v=202612161306"></script>
+<script src="home.js?v=202612161306"></script>
+<script src="recordings.js?v=202612161306"></script>
+<script src="editor.js?v=202612161306"></script>
+<script src="sequence.js?v=202612161306"></script>
+<script src="text.js?v=202612161306"></script>
+<script src="overlay.js?v=202612161306"></script>
+<script src="join.js?v=202612161306"></script>
+<script src="clips.js?v=202612161306"></script>
+<script src="marks.js?v=202612161306"></script>
+<script src="richdoc.js?v=202612161306"></script>
+<script src="script.js?v=202612161306"></script>
+<script src="transcript.js?v=202612161306"></script>
+<script src="download.js?v=202612161306"></script>
+<script src="finals.js?v=202612161306"></script>
+<script src="uploads.js?v=202612161306"></script>
+<script src="../acc-desk.js?v=202612161306"></script>
 </body>
 </html>
