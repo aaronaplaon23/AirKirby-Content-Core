@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=202612141441">
+<link rel="stylesheet" href="style.css?v=202612160116">
 <title>AirKirby Content Core</title>
 </head>
 <body>
@@ -397,6 +397,16 @@
       <label class="oc-label" for="ve-name">Name</label>
       <input id="ve-name" class="oc-input" type="text" autocapitalize="sentences" autocorrect="off" spellcheck="false" maxlength="80" enterkeyhint="done">
       <p id="ve-path" class="oc-note ve-path"></p>
+      <!-- With a caption the final goes to Metricool after it renders (IG
+           trial reel + TikTok + YouTube Short, next open 5:00pm); blank, it
+           isn't posted. The preset's tags go on the end (PC: posting.py). -->
+      <div class="ve-cap-head">
+        <label class="oc-label" for="ve-caption">Caption</label>
+        <select id="ve-tags" class="oc-input ve-tags" aria-label="Hashtags added to the end"></select>
+      </div>
+      <textarea id="ve-caption" class="oc-input ve-caption" rows="3" autocapitalize="sentences"
+                placeholder="Blank = not posted"></textarea>
+      <p class="ve-cap-foot"><span id="ve-cap-preview" class="ve-cap-preview"></span><span id="ve-cap-count" class="ve-cap-count mono"></span></p>
       <button id="ve-export" class="oc-btn oc-btn-primary oc-btn-block" type="button"><span data-icon="export"></span>Export to the PC</button>
       <ul id="ve-jobs" class="ve-jobs"></ul>
       <button id="ve-next" class="oc-btn oc-btn-block" type="button" hidden>Next clip<span data-icon="next"></span></button>
@@ -514,11 +524,11 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="config.js?v=202612141441"></script>
+<script src="config.js?v=202612160116"></script>
 <script src="https://player.twitch.tv/js/embed/v1.js"></script>
-<script src="yt.js?v=202612141441"></script>
-<script src="app.js?v=202612141441"></script>
-<script src="edit.js?v=202612141441"></script>
-<script src="recordings.js?v=202612141441"></script>
+<script src="yt.js?v=202612160116"></script>
+<script src="app.js?v=202612160116"></script>
+<script src="edit.js?v=202612160116"></script>
+<script src="recordings.js?v=202612160116"></script>
 </body>
 </html>

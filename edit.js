@@ -1426,7 +1426,7 @@
 
   function draftDoc() {
     return { v: 1, clip: E.id, saved_at: new Date().toISOString(), name: $("#ve-name").value, in: E.inS, out: E.outS,
-             duration: E.dur, look: mixPayload() };
+             duration: E.dur, look: mixPayload(), caption: capNow() };
   }
 
   function saveDraft() {
@@ -1541,6 +1541,71 @@
   }
 
   $("#ve-name").addEventListener("input", () => { renderPath(); changed(); });
+
+  /* ---- caption for Metricool ----
+     The text plus the hashtag preset's tags is what posts: every network's
+     caption and the YouTube Short's title (100 characters, so the count warns
+     past that). Blank means not posted. Kept with the draft; a clip with no
+     caption yet starts on the last preset used (the PC's hashtags list). */
+  const CAPS = { cur: { text: "", preset: null }, pickDefault: false };
+  const capPresets = () => ((ST.doc || {}).hashtags || {}).presets || [];
+  const capMax = () => ((ST.doc || {}).hashtags || {}).yt_title_max || 100;
+
+  function capNow() { return { text: CAPS.cur.text.trim(), preset: CAPS.cur.preset || null }; }
+
+  function capFull() {
+    const text = CAPS.cur.text.trim();
+    if (!text) return "";
+    const tags = (capPresets().find((p) => p.name === CAPS.cur.preset) || {}).tags || "";
+    return tags && !text.endsWith(tags) ? `${text} ${tags}` : text;
+  }
+
+  function capRender() {
+    const full = capFull();
+    const n = full.replace(/\s+/g, " ").length;
+    const over = n > capMax();
+    const pv = $("#ve-cap-preview");
+    pv.textContent = full || "No caption: this one won't be posted.";
+    pv.classList.toggle("off", !full);
+    const cnt = $("#ve-cap-count");
+    cnt.textContent = full ? `${n}/${capMax()}` : "";
+    cnt.classList.toggle("over", over);
+    cnt.title = over ? "Past YouTube's title limit: the Short's title is cut to fit" : "";
+  }
+
+  function capFillPresets() {
+    const sel = $("#ve-tags");
+    const list = capPresets();
+    if (CAPS.pickDefault && list.length) {
+      const last = ((ST.doc || {}).hashtags || {}).last;
+      CAPS.cur.preset = list.some((p) => p.name === last) ? last : list[0].name;
+      CAPS.pickDefault = false;
+    }
+    sel.replaceChildren(new Option("No hashtags", ""), ...list.map((p) => new Option(p.name, p.name)));
+    sel.value = list.some((p) => p.name === CAPS.cur.preset) ? CAPS.cur.preset : "";
+    capRender();
+  }
+
+  function capOpen(c) {
+    c = c && typeof c === "object" ? c : null;
+    CAPS.cur = { text: String((c && c.text) || ""), preset: (c && c.preset) || null };
+    CAPS.pickDefault = !c || (!c.text && !c.preset);
+    $("#ve-caption").value = CAPS.cur.text;
+    capFillPresets();
+  }
+
+  $("#ve-caption").addEventListener("input", () => {
+    CAPS.cur.text = $("#ve-caption").value;
+    CAPS.pickDefault = false;
+    capRender();
+    changed();
+  });
+  $("#ve-tags").addEventListener("change", () => {
+    CAPS.cur.preset = $("#ve-tags").value || null;
+    CAPS.pickDefault = false;
+    capRender();
+    changed();
+  });
   $("#ve-name").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
 
   $("#ve-export").addEventListener("click", () => {
@@ -1552,13 +1617,15 @@
     }
     if (!E.tracks.some((t) => t.enabled) && !window.confirm("Every track is muted. Export it silent?")) return;
     const id = `j${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const caption = capNow();
     sendRequest({ type: "export", id, clip: E.id, name, in: Math.round(E.inS * 1000) / 1000,
-                  out: Math.round(E.outS * 1000) / 1000, look: mixPayload() });
+                  out: Math.round(E.outS * 1000) / 1000, look: mixPayload(), caption });
     E.touched = true;                       // keep this edit with the clip, for a redo
     saveDraft();
     renderJobs();
     $("#ve-next").hidden = !nextClip();
-    toast(`Sent "${name}" to the PC.`, nextClip() ? { label: "Next clip", run: openNext } : null);
+    toast(`Sent "${name}" to the PC.` + (caption.text ? " It posts to Metricool once it renders." : " No caption, so it won't be posted."),
+          nextClip() ? { label: "Next clip", run: openNext } : null);
   });
 
   function nextClip() {
@@ -1593,7 +1660,7 @@
     for (const b of $$(".ve-tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
     $("#ve-export-open").setAttribute("aria-pressed", String(tab === "export"));
     if (tab === "presets") renderPresets();
-    if (tab === "export") { renderSummary(); renderPath(); renderJobs(); }
+    if (tab === "export") { renderSummary(); renderPath(); renderJobs(); capFillPresets(); }
     paintRanges();
     requestAnimationFrame(layoutStage);
   }
@@ -1690,6 +1757,7 @@
       E.from = "";
     }
     $("#ve-name").value = draft && typeof draft.name === "string" && draft.name ? draft.name : c.name;
+    capOpen(draft && draft.caption);
     syncLookControls();
     renderTracks();
     sizeTimeline();
