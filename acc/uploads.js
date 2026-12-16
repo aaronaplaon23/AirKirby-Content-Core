@@ -210,9 +210,8 @@ function upRender() {
   upMsg($("upError").classList.contains("ok") ? $("upError").textContent : d.calendar_error ? "Couldn't read Metricool's calendar: " + d.calendar_error : "",
     $("upError").classList.contains("ok"));
 
-  // the daily slots ahead, the picked campaign's first
-  const slots = (d.slots || []).slice().sort((a, b) =>
-    ((b.campaign || null) === (UP.form.campaign || null)) - ((a.campaign || null) === (UP.form.campaign || null)));
+  // the days ahead on the picked campaign's slot only (RLCRAFT: 10:00am, none: 5:00pm)
+  const slots = (d.slots || []).filter((s) => (s.campaign || null) === (UP.form.campaign || null));
   upSet("upSlots", slots.map((s) => `
     <div class="dl-list-head">
       <h2>Next ${upEsc(s.label)} posts</h2>

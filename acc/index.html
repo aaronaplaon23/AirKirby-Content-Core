@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AirKirby Content Core · Editor</title>
 <link rel="icon" type="image/png" href="../icon-192.png">
-<link rel="stylesheet" href="style.css?v=202612161306">
-<link rel="stylesheet" href="../acc-desk.css?v=202612161306">
+<link rel="stylesheet" href="style.css?v=202612161344">
+<link rel="stylesheet" href="../acc-desk.css?v=202612161344">
 </head>
 <body>
 
@@ -176,10 +176,15 @@
       <span id="upConnectText">Metricool isn't connected.</span>
       <button class="btn primary small" id="upConnectBtn">Open Settings</button>
     </div>
+    <!-- The form fills the window (the drop zone takes the spare height) so
+         the picked slot's calendar sits right at the bottom of the screen. -->
+    <div class="up-top">
     <div class="up-card">
       <label class="up-drop" id="upDrop">
         <input type="file" id="upPick" accept=".mp4,.mov,.m4v,video/mp4,video/quicktime" hidden>
-        <span id="upDropText"><b>Drop a finished vertical short here</b><span class="dim">or click to pick it (MP4 or MOV)</span></span>
+        <span id="upDropText">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"></path></svg>
+          <b>Drop a finished vertical short here</b><span class="dim">or click to pick it (MP4 or MOV)</span></span>
         <span class="up-file" id="upFile" hidden>
           <span class="up-file-name" id="upFileName"></span>
           <span class="dim" id="upFileSize"></span>
@@ -204,6 +209,7 @@
     </div>
     <div class="error" id="upError" hidden></div>
     <div id="upSlots"></div>
+    </div>
     <div class="dl-list-head"><h2>Uploaded</h2><span class="dim dl-folder">Instagram trial reel + TikTok + YouTube Short, one post each</span></div>
     <div id="upList"></div>
   </section>
@@ -1403,24 +1409,24 @@
     </div>
   </div>
 </div>
-<script src="../config.js?v=202612161306"></script>
-<script src="../acc-host.js?v=202612161306"></script>
-<script src="app.js?v=202612161306"></script>
-<script src="home.js?v=202612161306"></script>
-<script src="recordings.js?v=202612161306"></script>
-<script src="editor.js?v=202612161306"></script>
-<script src="sequence.js?v=202612161306"></script>
-<script src="text.js?v=202612161306"></script>
-<script src="overlay.js?v=202612161306"></script>
-<script src="join.js?v=202612161306"></script>
-<script src="clips.js?v=202612161306"></script>
-<script src="marks.js?v=202612161306"></script>
-<script src="richdoc.js?v=202612161306"></script>
-<script src="script.js?v=202612161306"></script>
-<script src="transcript.js?v=202612161306"></script>
-<script src="download.js?v=202612161306"></script>
-<script src="finals.js?v=202612161306"></script>
-<script src="uploads.js?v=202612161306"></script>
-<script src="../acc-desk.js?v=202612161306"></script>
+<script src="../config.js?v=202612161344"></script>
+<script src="../acc-host.js?v=202612161344"></script>
+<script src="app.js?v=202612161344"></script>
+<script src="home.js?v=202612161344"></script>
+<script src="recordings.js?v=202612161344"></script>
+<script src="editor.js?v=202612161344"></script>
+<script src="sequence.js?v=202612161344"></script>
+<script src="text.js?v=202612161344"></script>
+<script src="overlay.js?v=202612161344"></script>
+<script src="join.js?v=202612161344"></script>
+<script src="clips.js?v=202612161344"></script>
+<script src="marks.js?v=202612161344"></script>
+<script src="richdoc.js?v=202612161344"></script>
+<script src="script.js?v=202612161344"></script>
+<script src="transcript.js?v=202612161344"></script>
+<script src="download.js?v=202612161344"></script>
+<script src="finals.js?v=202612161344"></script>
+<script src="uploads.js?v=202612161344"></script>
+<script src="../acc-desk.js?v=202612161344"></script>
 </body>
 </html>

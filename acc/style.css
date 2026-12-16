@@ -2130,15 +2130,23 @@ input.song-retag { width: 100%; padding: 3px 6px; font-size: 12px; margin-top: 2
 /* Uploads (uploads.js): a finished short in, its campaign + caption, then
    the daily slots ahead and how each upload stands. Reuses Finals' rows and
    day grid (.fn-*); the textarea and count reuse the export caption box. */
-.up-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 6px; }
-.up-drop { display: flex; align-items: center; justify-content: center; min-height: 84px; padding: 12px 16px;
-  border: 1.5px dashed var(--line); border-radius: 8px; cursor: pointer; margin-bottom: 12px; text-align: center; }
+/* The form + the picked slot's calendar fill the window (header, page
+   padding and title take about 124px); the drop zone takes what's left. */
+.up-top { display: flex; flex-direction: column; min-height: calc(100vh - 124px); }
+.up-top #upSlots .fn-days { margin-bottom: 0; }
+.up-card { flex: 1; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 16px; margin-bottom: 6px; }
+.up-drop { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 240px; padding: 16px;
+  border: 2px dashed var(--line); border-radius: 10px; cursor: pointer; margin-bottom: 14px; text-align: center; }
 .up-drop:hover, .up-drop.over { border-color: var(--accent); background: rgba(145, 71, 255, .06); }
 .up-drop:has(input:disabled) { cursor: default; opacity: .7; }
-#upDropText { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
-#upDropText b { font-size: 14px; font-weight: 600; }
-.up-file { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
-.up-file-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#upDropText { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; }
+#upDropText svg { width: 44px; height: 44px; fill: none; stroke: var(--dim); stroke-width: 1.6; stroke-linecap: round;
+  stroke-linejoin: round; margin-bottom: 6px; }
+.up-drop:hover #upDropText svg, .up-drop.over #upDropText svg { stroke: var(--accent-hi); }
+#upDropText b { font-size: 18px; font-weight: 600; }
+.up-file { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 720px; text-align: left; }
+.up-file-name { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .up-fields { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .up-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); }
 .up-field:first-child { flex: 1; min-width: 260px; }

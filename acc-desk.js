@@ -310,6 +310,12 @@
 
   // ACC's boot already ran (its fetches answer without a network trip), so it
   // opened Recordings before this file loaded: open the Editor list now.
-  window.show("clips");
-  window.loadCutClips();
+  // desk.html's menu links Uploads as acc/#uploads.
+  if (location.hash === "#uploads") {
+    window.show("uploads");
+    window.loadUploads?.();
+  } else {
+    window.show("clips");
+    window.loadCutClips();
+  }
 })();
