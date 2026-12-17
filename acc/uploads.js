@@ -176,9 +176,39 @@ async function upGo() {
 
 /* ---- the page ---- */
 
+// Where an editor upload is: 0 = in Dropbox, 1 = on this PC (into TikTok Finals),
+// 2 = Metricool. -> [step, bad] (step 3 = all done), null for Aaron's own uploads.
+function upStepOf(r) {
+  if (!(r.incoming || r.origin === "desk")) return null;
+  if (r.incoming) {
+    if (r.status === "cloud" || r.status === "sent") return [0, false];
+    return [1, r.status === "failed"];
+  }
+  if (r.status === "scheduled") return [3, false];
+  if (r.status === "replaced") return null;
+  return [2, r.status === "failed" || !!r.error];
+}
+
+function upSteps(r) {
+  const st = upStepOf(r);
+  if (!st) return "";
+  const [at, bad] = st;
+  const names = ["In Dropbox", upIsDesk() ? "On Aaron's PC" : "On this PC", "Scheduled on Metricool"];
+  return `<div class="up-steps">${names.map((n, i) =>
+    `${i ? '<span class="up-arrow">›</span>' : ""}<span class="up-step ${i < at ? "done" : i === at ? (bad ? "bad" : "now") : ""}">${n}</span>`).join("")}</div>`;
+}
+
+function upCloudText() {
+  const s = UP.data?.sync || {};
+  if (!s.worker) return "In Dropbox. The Clip Catcher worker isn't running, so it waits there until it starts";
+  if (s.stalled) return "In Dropbox. This PC's Dropbox app isn't syncing; the worker reads it straight from Dropbox within a minute";
+  return "In Dropbox. The PC picks it up in a few seconds";
+}
+
 function upStateOf(r) {
   // -> [class, text, actions]
   if (r.incoming) {
+    if (r.status === "cloud") return ["wait", upCloudText(), ""];
     if (r.status === "failed") return ["bad", `Didn't reach TikTok Finals: ${upEsc(r.error || "unknown error")}`,
       `<button class="btn ghost small" data-up-hide="${upEsc(r.id)}">Dismiss</button>
        <button class="btn primary small" data-up-iretry="${upEsc(r.id)}">Retry</button>`];
@@ -206,6 +236,17 @@ function upRender() {
   const desk = upIsDesk();
 
   $("upConnect").hidden = d.connected || desk;
+  // Dropbox sync on this PC (desk_edit.py checks it): the 2026-12-16 stall hid an editor upload for 3 hours
+  const sy = d.sync || {};
+  const syncBad = !desk && (sy.stalled || (sy.checked_at && !sy.worker));
+  $("upSync").hidden = !syncBad;
+  if (syncBad) {
+    const since = sy.since ? new Date(sy.since).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+    $("upSyncText").textContent = sy.stalled
+      ? `Dropbox on this PC stopped syncing${since ? ` around ${since}` : ""}. The editor's uploads still come through (read straight from Dropbox), but phone marks and other synced files wait until it's restarted.`
+      : "The Clip Catcher worker hasn't checked in for a few minutes, so the editor's uploads wait in Dropbox until it runs again.";
+    $("upSyncBtn").hidden = !sy.stalled;
+  }
   if (!desk) $("upConnectText").textContent = d.warning || "Metricool isn't connected, so uploads wait in TikTok Finals until you sign in.";
   upMsg($("upError").classList.contains("ok") ? $("upError").textContent : d.calendar_error ? "Couldn't read Metricool's calendar: " + d.calendar_error : "",
     $("upError").classList.contains("ok"));
@@ -244,6 +285,7 @@ function upRender() {
             ${who ? `<span class="up-chip">${who}</span>` : ""}</div>
           ${r.caption && typeof r.caption === "string" ? `<div class="fn-sub" title="${upEsc(r.caption)}">${upEsc(r.caption)}</div>` : ""}
           <div class="fn-state ${cls}">${state}</div>
+          ${upSteps(r)}
         </div>
         ${r.size ? `<span class="dim fn-size">${fmtSize(r.size)}</span>` : ""}
         <div class="fn-actions">${acts}</div>
@@ -251,7 +293,8 @@ function upRender() {
   }).join("") : `<div class="dim fn-empty">Nothing uploaded yet. Drop a finished short above.</div>`);
 
   upFormRender();
-  if ($("navUploadsMeta")) setNavMeta("navUploadsMeta", failed ? `${failed} failed` : "", failed ? "bad" : "");
+  if ($("navUploadsMeta")) setNavMeta("navUploadsMeta", failed ? `${failed} failed` : syncBad ? (sy.stalled ? "Dropbox stuck" : "Worker off") : "",
+    failed || syncBad ? "bad" : "");
   if (working) UP.timer = setTimeout(loadUploads, desk ? 5000 : 4000);
 }
 
@@ -282,6 +325,20 @@ $("upText").addEventListener("input", (e) => { UP.form.text = e.target.value; up
 $("upGo").addEventListener("click", upGo);
 $("upRefresh").addEventListener("click", loadUploads);
 $("upConnectBtn").addEventListener("click", () => openSettings());
+$("upSyncBtn").addEventListener("click", async () => {
+  const b = $("upSyncBtn");
+  b.disabled = true;
+  b.textContent = "Restarting…";
+  try {
+    await post("/api/dropbox/restart", {});
+    upMsg("Dropbox restarted. It takes a minute or two to catch up; this note goes away once it has.", true);
+  } catch (e) {
+    upMsg(e.message);
+  }
+  b.disabled = false;
+  b.textContent = "Restart Dropbox";
+  loadUploads();
+});
 
 const upDrop = $("upDrop");
 upDrop.addEventListener("dragover", (e) => {

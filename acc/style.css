@@ -2166,3 +2166,14 @@ input.song-retag { width: 100%; padding: 3px 6px; font-size: 12px; margin-top: 2
 .dl-list-head .up-chip { margin-left: 0; }
 #upList .fn-name { white-space: normal; }
 .fn-day.late { opacity: .45; }
+/* the editor's uploads: where each one is (Dropbox -> this PC -> Metricool) */
+.up-steps { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 11.5px; color: var(--dim); flex-wrap: wrap; }
+.up-step { display: inline-flex; align-items: center; gap: 5px; }
+.up-step::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--line); }
+.up-step.done { color: var(--ok); }
+.up-step.done::before { background: var(--ok); border-color: var(--ok); }
+.up-step.now { color: var(--accent-hi); font-weight: 600; }
+.up-step.now::before { border-color: var(--accent-hi); background: rgba(255, 255, 255, .12); }
+.up-step.bad { color: var(--err); font-weight: 600; }
+.up-step.bad::before { border-color: var(--err); background: var(--err); }
+.up-steps .up-arrow { opacity: .5; }
