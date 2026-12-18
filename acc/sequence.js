@@ -51,8 +51,9 @@ const SQ = {
   intro: { on: true, gain: 1 },
   musicTracks: [],     // per music lane: {match, target}; see sqNorm
   introInfo: null,     // /api/live/intro
-  sel: null,           // {kind: "piece" | "music" | "intro" | "gap", id, lane}; a gap's id is the piece after it
-  tool: "select",      // "select" | "razor"
+  sel: null,           // {kind: "piece" | "music" | "intro" | "gap", id, lane}; a gap's id is the piece after it;
+                       // Track Select's pick is {kind: "group", items: [{kind, id}]}
+  tool: "select",      // "select" | "razor" | "trackFwd" | "trackBack"
   snap: true,
   t: 0,                // the playhead, sequence seconds
   playing: false,
@@ -252,6 +253,10 @@ const sqFull = () => Math.max(5, sqContentEnd() * 1.06 + 2);
 
 function sqFind(sel = SQ.sel) {
   if (!sel) return null;
+  if (sel.kind === "group") {
+    const items = sel.items.filter((i) => sqFind(i));
+    return items.length ? items : null;
+  }
   if (sel.kind === "piece") return SQ.pieces.find((p) => p.id === sel.id) || null;
   if (sel.kind === "music") return SQ.music.find((m) => m.id === sel.id) || null;
   if (sel.kind === "text") return SQ.texts.find((t) => t.id === sel.id) || null;
@@ -285,6 +290,157 @@ function sqRippleMusic(at, delta, head) {
       m.start += delta;
     }
   }
+}
+
+/* ================= Track Select (A / Shift+A) =================
+
+   Premiere's Track Select Forward and Backward tools, as FilmCraft does them
+   (track_select_drag_ui): a click picks every clip from the pointer on, on
+   every track (Forward: everything that ends after it, so the clip under the
+   pointer too), or every clip back to the start (Backward: everything that
+   starts before it). Shift+click keeps to the track clicked. A drag with the
+   tool moves the lot by the same amount, and so does a Selection-tool drag
+   on any of them afterwards; one undo puts it all back. The intro stays at
+   the start. Here they stop at what's left out rather than overwrite it:
+   the parts stop at the part before them (or after, going back), and a song,
+   text or overlay at the clip next to it on its track. */
+const sqHasIn = (items) => {
+  const ids = new Set(items.map((i) => `${i.kind}:${i.id}`));
+  return (kind, id) => ids.has(`${kind}:${id}`);
+};
+const sqIsSel = (kind, id) => (SQ.sel?.kind === "group" ? SQ.sel.items.some((i) => i.kind === kind && i.id === id)
+  : SQ.sel?.kind === kind && SQ.sel.id === id);
+
+// What a click at time t picks; `L` is the lane clicked when only that track counts.
+function sqTrackPick(t, back, L) {
+  const side = (a, b) => (back ? a < t - 1e-6 : b > t + 1e-6);
+  const items = [];
+  const starts = sqStarts();
+  if (!L || L.kind === "video" || L.kind === "audio") {
+    SQ.pieces.forEach((p, k) => { if (side(starts[k], starts[k] + sqLen(p))) items.push({ kind: "piece", id: p.id }); });
+  }
+  for (const [kind, list, lk] of [["music", SQ.music, "music"], ["text", SQ.texts, "text"], ["overlay", SQ.overlays, "overlay"]]) {
+    if (L && L.kind !== lk) continue;
+    for (const o of list) {
+      if (L && kind !== "text" && o.lane !== L.lane) continue;
+      if (side(o.start, o.start + o.dur)) items.push({ kind, id: o.id });
+    }
+  }
+  return items;
+}
+
+// Every start and end of the picked clips: what a group drag snaps by.
+function sqGroupEdges(items) {
+  const has = sqHasIn(items), starts = sqStarts(), out = [];
+  SQ.pieces.forEach((p, k) => { if (has("piece", p.id)) out.push(starts[k], starts[k] + sqLen(p)); });
+  for (const [kind, list] of [["music", SQ.music], ["text", SQ.texts], ["overlay", SQ.overlays]]) {
+    for (const o of list) if (has(kind, o.id)) out.push(o.start, o.start + o.dur);
+  }
+  return out;
+}
+
+// How far the picked clips can move together: [lo, hi] seconds.
+function sqGroupRange(items) {
+  const has = sqHasIn(items), starts = sqStarts();
+  let lo = -Infinity, hi = Infinity;
+  SQ.pieces.forEach((p, k) => {
+    if (!has("piece", p.id)) return;
+    // A run of picked parts slides into the gap before it and the gap after it.
+    if (!has("piece", SQ.pieces[k - 1]?.id)) lo = Math.max(lo, -sqGap(p), -starts[k]);
+    const next = SQ.pieces[k + 1];
+    if (next && !has("piece", next.id)) hi = Math.min(hi, sqGap(next));
+  });
+  for (const [kind, list] of [["music", SQ.music], ["text", SQ.texts], ["overlay", SQ.overlays]]) {
+    for (const o of list) {
+      if (!has(kind, o.id)) continue;
+      lo = Math.max(lo, -o.start);
+      for (const u of list) {
+        if (has(kind, u.id) || (kind !== "text" && u.lane !== o.lane)) continue;
+        if (u.start + u.dur <= o.start + 1e-6) lo = Math.max(lo, u.start + u.dur - o.start);
+        else if (u.start >= o.start + o.dur - 1e-6) hi = Math.min(hi, u.start - o.start - o.dur);
+      }
+    }
+  }
+  return { lo: Math.min(0, lo), hi: Math.max(0, hi) };
+}
+
+// Move the picked clips d seconds (inside sqGroupRange).
+function sqGroupShift(items, d) {
+  const has = sqHasIn(items);
+  SQ.pieces.forEach((p, k) => {
+    if (!has("piece", p.id)) return;
+    if (!has("piece", SQ.pieces[k - 1]?.id)) p.gap = Math.max(0, sqGap(p) + d);
+    const next = SQ.pieces[k + 1];
+    if (next && !has("piece", next.id)) next.gap = Math.max(0, sqGap(next) - d);
+  });
+  for (const [kind, list] of [["music", SQ.music], ["text", SQ.texts], ["overlay", SQ.overlays]]) {
+    for (const o of list) if (has(kind, o.id)) o.start = Math.max(0, o.start + d);
+  }
+}
+
+// Drag the picked clips from the press at x0 (canvas px).
+function sqGroupDrag(ev, x0) {
+  const cv = $("sqCanvas");
+  const items = SQ.sel.items, n = items.length;
+  const before = sqSnapshot(), orig = JSON.parse(before);
+  const { lo, hi } = sqGroupRange(items);
+  const own = sqGroupEdges(items);
+  const pts = sqSnapPoints(null).filter((p) => !own.some((o) => Math.abs(o - p) < 1e-6));
+  cv.setPointerCapture(ev.pointerId);
+  SQ.drag = { type: "group" };
+  const onMove = (mv) => {
+    const px = sqPos(mv).x;
+    if (!SQ.drag.moved) {
+      if (Math.abs(px - x0) < 4) return;
+      SQ.drag.moved = true;
+    }
+    // Every move starts over from the timeline as it was on the press.
+    SQ.pieces = sqClone(orig.pieces);
+    SQ.music = sqClone(orig.music);
+    SQ.texts = sqClone(orig.texts);
+    SQ.overlays = sqClone(orig.overlays);
+    let d = clamp((px - x0) / sqPps(), lo, hi);
+    d = clamp(d + sqSnapShift(own.map((t) => t + d), null, pts), lo, hi);
+    sqGroupShift(items, d);
+    sqTip(mv, `${d >= 0 ? "+" : "-"}${fmtTime(Math.abs(d), true)}  ·  ${n} clip${n === 1 ? "" : "s"}`
+      + ((d === lo && d < 0) || (d === hi && d > 0) ? "  ·  as far as it goes" : ""));
+    sqDraw();
+  };
+  const onUp = (up) => {
+    SQ.drag = null;
+    SQ.snapLine = null;
+    sqTip(up, null);
+    cv.removeEventListener("pointermove", onMove);
+    cv.removeEventListener("pointerup", onUp);
+    cv.removeEventListener("lostpointercapture", onUp);
+    if (!sqCommit(before)) sqDraw();
+  };
+  cv.addEventListener("pointermove", onMove);
+  cv.addEventListener("pointerup", onUp);
+  cv.addEventListener("lostpointercapture", onUp);
+}
+
+// Delete with Track Select's pick: every clip in it goes, and the parts leave
+// their time as gaps (Premiere's Clear on a multi-selection).
+function sqDeleteGroup(items) {
+  const has = sqHasIn(items);
+  if (SQ.pieces.every((p) => has("piece", p.id))) {
+    return sqFlash("That's the whole clip. Cut it first (C or Ctrl+K), then delete parts of it.");
+  }
+  txFlush();
+  sqEdit(() => {
+    for (let k = SQ.pieces.length - 1; k >= 0; k--) {
+      const p = SQ.pieces[k];
+      if (!has("piece", p.id)) continue;
+      const after = SQ.pieces[k + 1];
+      if (after) after.gap = sqGap(after) + sqGap(p) + sqLen(p);
+      SQ.pieces.splice(k, 1);
+    }
+    SQ.music = SQ.music.filter((m) => !has("music", m.id));
+    SQ.texts = SQ.texts.filter((t) => !has("text", t.id));
+    SQ.overlays = SQ.overlays.filter((o) => !has("overlay", o.id));
+    SQ.sel = null;
+  });
 }
 
 /* ================= undo and saving ================= */
@@ -339,6 +495,7 @@ function sqRedo() {
 // Everything that follows an edit: playback catches up, songs load, the page
 // redraws, and the edit is saved.
 function sqAfterChange() {
+  if (SQ.sel?.kind === "group") SQ.sel.items = sqFind() || [];
   if (SQ.sel && !sqFind()) SQ.sel = null;
   sqSyncLanes();
   SQ.t = clamp(SQ.t, 0, sqDur());
@@ -1240,6 +1397,7 @@ function sqDeleteSelected(rippleIt) {
   rippleIt = rippleIt === true;          // a button's click event is not a yes
   const sel = SQ.sel, item = sqFind();
   if (!item) return sqFlash("Select a clip first.");
+  if (sel.kind === "group") return sqDeleteGroup(item);
   if (sel.kind === "piece") {
     if (SQ.pieces.length === 1) return sqFlash("That's the whole clip. Cut it first (C or Ctrl+K), then delete a part.");
     sqEdit(() => {
@@ -1302,6 +1460,7 @@ function sqCopy(cut) {
   const sel = SQ.sel;
   if (!sel || !sqFind()) return sqFlash("Select a clip to copy.");
   if (sel.kind === "gap") return sqFlash("That's a gap: there's nothing in it to copy.");
+  if (sel.kind === "group") return sqFlash("Copy works on one clip at a time. Click one with the Selection tool (V).");
   if (!["piece", "music", "text", "overlay"].includes(sel.kind)) return sqFlash("That can't be copied.");
   if (sel.kind === "text") txFlush();
   const item = sqFind();
@@ -1829,7 +1988,7 @@ function sqDrawTracks() {
     const s = starts[k], len = sqLen(p), sp = sqSpeed(p);
     const x0 = sqX(s), x1 = sqX(s + len);
     if (x1 < -2 || x0 > W + 2) return;
-    const sel = SQ.sel?.kind === "piece" && SQ.sel.id === p.id;
+    const sel = sqIsSel("piece", p.id);
     const look = S.format === "vertical" ? ` · ${sqLookName(p.look)}` : "";
     // Premiere shows a changed speed in the clip's name, as a percent.
     const speed = sp !== 1 ? ` [${sqPct(p)}]` : "";
@@ -1852,7 +2011,7 @@ function sqDrawTracks() {
     const L = sqLane(`m${m.lane}`);
     const x0 = sqX(m.start), x1 = sqX(m.start + m.dur);
     if (x1 < -2 || x0 > W + 2) continue;
-    const sel = SQ.sel?.kind === "music" && SQ.sel.id === m.id;
+    const sel = sqIsSel("music", m.id);
     const song = SQ.songs.get(m.rel);
     const color = sqLaneColor(m.lane);
     sqBox(ctx, x0, x1, L, color, sel, m.name + (song?.loading ? "  (loading)" : song?.error ? "  (missing)"
@@ -2077,6 +2236,16 @@ function sqHit(x, y) {
 }
 
 const SQ_CURSOR = { left: "ew-resize", right: "ew-resize", fadeIn: "ew-resize", fadeOut: "ew-resize", gain: "ns-resize" };
+// Track Select's pointer: a bar and the arrows pointing the way it picks.
+const sqArrowCursor = (path) => `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke-linecap='round' stroke-linejoin='round'>`
+  + `<path d='${path}' stroke='black' stroke-width='4'/><path d='${path}' stroke='white' stroke-width='2'/></svg>`)}") 12 12, pointer`;
+const SQ_TOOL_CURSOR = {
+  razor: "crosshair",
+  trackFwd: sqArrowCursor("M4 5v14M9 7l5 5-5 5M14 7l5 5-5 5"),
+  trackBack: sqArrowCursor("M20 5v14M15 7l-5 5 5 5M10 7l-5 5 5 5"),
+};
+const sqToolCursor = () => SQ_TOOL_CURSOR[SQ.tool] || "default";
 
 $("sqCanvas").addEventListener("pointermove", (ev) => {
   if (!SQ.on || SQ.drag) return;
@@ -2087,7 +2256,8 @@ $("sqCanvas").addEventListener("pointermove", (ev) => {
   if (SQ.tool === "razor") {
     cv.style.cursor = h && (h.kind === "piece" || movable) ? "crosshair" : "default";
     sqRazorShow(ev, x, h);
-  } else cv.style.cursor = !h || h.kind === "empty" ? "default"
+  } else if (SQ.tool !== "select") cv.style.cursor = sqToolCursor();
+  else cv.style.cursor = !h || h.kind === "empty" ? "default"
     : SQ_CURSOR[h.part] || (movable ? "grab" : "pointer");
 });
 
@@ -2168,6 +2338,22 @@ $("sqCanvas").addEventListener("pointerdown", (ev) => {
       : h.kind === "text" ? sqSplitText(h.item, t)
       : h.kind === "overlay" ? sqSplitOverlay(h.item, t) : sqSplitMusic(h.item, t)));
     if (!ok) sqFlash("Too close to the end of the clip to cut there.");
+    return;
+  }
+
+  // Track Select: pick from the pointer on (or back), then a drag moves them.
+  if (SQ.tool === "trackFwd" || SQ.tool === "trackBack") {
+    const items = sqTrackPick(sqT(x), SQ.tool === "trackBack", ev.shiftKey ? h.lane : null);
+    SQ.sel = items.length ? { kind: "group", items } : null;
+    sqInspector();
+    sqDraw();
+    if (items.length) sqGroupDrag(ev, x);
+    return;
+  }
+
+  // A Selection-tool drag on any clip in Track Select's pick moves them all.
+  if (SQ.sel?.kind === "group" && h.part === "body" && !ev.altKey && h.item && sqIsSel(h.kind, h.item.id)) {
+    sqGroupDrag(ev, x);
     return;
   }
 
@@ -2365,7 +2551,7 @@ $("sqCanvas").addEventListener("pointerdown", (ev) => {
     sqInspector(true);
   };
   const onUp = (up) => {
-    if (dup) cv.style.cursor = SQ.tool === "razor" ? "crosshair" : "default";
+    if (dup) cv.style.cursor = sqToolCursor();
     SQ.drag = null;
     SQ.snapLine = null;
     sqTip(up, null);
@@ -2465,12 +2651,12 @@ function sqInspector(live) {
   seqSyncLook();                // the look panel follows the selection
   ovSyncSrc();                  // so does the Source panel's box, for an overlay
   const add = (html) => { box.insertAdjacentHTML("beforeend", html); };
-  if (!item) {
-    add(`<span class="dim">Click a clip to select it. C is the razor, Ctrl+K cuts the video at the playhead, Delete takes out
-      what's selected and leaves a gap (Shift+Delete closes it up). Drag a part's middle to move it, its end to trim; click a gap
-      and press Delete to close it, or Ctrl+drag an end to ripple. Drag songs onto Music 1 or 2 and sound effects onto SFX 1 or 2 (the library's Sound effects tab). Right-click a part for Speed/Duration. T adds text (it runs the whole video, or fills the free stretch around the playhead),
-      Add overlay shows part of the clip (a timer, chat) somewhere else on the frame. Drag images in from Explorer onto the video tracks (+ adds a track). Ctrl+C / Ctrl+V copies a clip and pastes it at the playhead
-      (Ctrl+Shift+V pushes what's there along), and Alt+drag drops a copy. Add clip puts another clip from the stack into this one.</span>`);
+  // Nothing selected: the strip stays empty (the keys are in the line under the tracks).
+  if (!item) return;
+  if (SQ.sel.kind === "group") {
+    const n = item.length;
+    add(`<span class="sq-in-name" style="--c:#e0e4ec">${n} clip${n === 1 ? "" : "s"} selected</span>
+      <span class="dim">Drag any of them to move them all. Delete takes them out.</span>`);
     return;
   }
   if (SQ.sel.kind === "text") {
@@ -2878,17 +3064,14 @@ function sqStopPreview() {
 
 function sqSetTool(tool) {
   SQ.tool = tool;
-  document.querySelectorAll(".sq-tool").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tool === tool)));
-  $("sqCanvas").style.cursor = tool === "razor" ? "crosshair" : "default";
+  document.querySelectorAll(".sq-tool[data-tool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tool === tool)));
+  $("sqCanvas").style.cursor = sqToolCursor();
   if (tool !== "razor") sqRazorHide();
 }
 
-document.querySelectorAll(".sq-tool").forEach((b) => b.addEventListener("click", () => { sqSetTool(b.dataset.tool); b.blur(); }));
+// The tools column: the tools take data-tool; Add text and Add overlay act at once.
+document.querySelectorAll(".sq-tool[data-tool]").forEach((b) => b.addEventListener("click", () => { sqSetTool(b.dataset.tool); b.blur(); }));
 $("sqPlay").addEventListener("click", (e) => { e.currentTarget.blur(); sqToggle(); });
-$("sqSplit").addEventListener("click", (e) => { e.currentTarget.blur(); sqCutAtPlayhead(); });
-$("sqDelete").addEventListener("click", (e) => { e.currentTarget.blur(); sqDeleteSelected(); });
-$("sqUndo").addEventListener("click", (e) => { e.currentTarget.blur(); sqUndo(); });
-$("sqRedo").addEventListener("click", (e) => { e.currentTarget.blur(); sqRedo(); });
 $("sqZoomIn").addEventListener("click", () => sqZoom(0.5));
 $("sqZoomOut").addEventListener("click", () => sqZoom(2));
 $("sqZoomFit").addEventListener("click", sqFit);
@@ -2931,7 +3114,8 @@ function sqStep(frames) {
   sqEnsureVisible(SQ.t);
 }
 
-/* Premiere's keys where it has one: V selection, C razor, Ctrl+K add edit,
+/* Premiere's keys where it has one: V selection, A / Shift+A track select
+   forward / backward, C razor, Ctrl+K add edit,
    Delete, S snapping, arrows step frames, up/down jump between edits, = and
    - zoom, backslash fits the sequence. */
 document.addEventListener("keydown", (ev) => {
@@ -2950,6 +3134,7 @@ document.addEventListener("keydown", (ev) => {
   else if (ctrl && ((ev.shiftKey && (k === "z" || k === "Z")) || k === "y" || k === "Y")) sqRedo();
   else if (ctrl || ev.altKey) done = false;
   else if (k === "v" || k === "V") sqSetTool("select");
+  else if (k === "a" || k === "A") sqSetTool(ev.shiftKey ? "trackBack" : "trackFwd");
   else if (k === "c" || k === "C") sqSetTool("razor");
   else if (k === "t" || k === "T") txAdd();
   else if (k === "s" || k === "S") {

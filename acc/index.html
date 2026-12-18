@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AirKirby Content Core · Editor</title>
 <link rel="icon" type="image/png" href="../icon-192.png">
-<link rel="stylesheet" href="style.css?v=202612162207">
-<link rel="stylesheet" href="../acc-desk.css?v=202612162207">
+<link rel="stylesheet" href="style.css?v=202612171937">
+<link rel="stylesheet" href="../acc-desk.css?v=202612171937">
 </head>
 <body>
 
@@ -16,6 +16,22 @@
   </button>
   <div class="brand">AIRKIRBY <span>CONTENT CORE</span></div>
   <div id="crumb"></div>
+  <!-- The Clip Catcher queue (queue.js): what the after-stream worker is doing
+       now and what it does next. PC only; the desk Editor hides it. -->
+  <div class="queue-wrap">
+    <button id="queueBtn" class="icon-btn" aria-label="Clip Catcher queue" title="Clip Catcher queue"
+            aria-haspopup="dialog" aria-expanded="false" aria-controls="queuePop">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12H3M16 6H3M12 18H3M16 12l5 3-5 3v-6z"></path></svg>
+      <span class="queue-badge" id="queueBadge" hidden></span>
+    </button>
+    <div id="queuePop" class="queue-pop" role="dialog" aria-label="Clip Catcher queue" hidden>
+      <div class="queue-head">
+        <span class="queue-title">CLIP CATCHER</span>
+        <span class="queue-state" id="queueState"></span>
+      </div>
+      <div class="queue-body" id="queueBody"><div class="queue-empty dim">Loading&hellip;</div></div>
+    </div>
+  </div>
   <button id="settingsBtn" class="icon-btn" aria-label="Settings" title="Settings">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>
   </button>
@@ -516,6 +532,9 @@
       <div class="panel source-panel">
         <div class="panel-title">Source <span class="dim" id="srcRes"></span></div>
         <div id="sourceStage">
+          <!-- What Alt+scroll zooms (editor.js monZoom): the frame and its
+               boxes together, clipped by the stage. Box drags measure this. -->
+          <div id="srcZoom">
           <!-- muted is load-bearing: region.mp4 and stage 1 clips now carry
                audio, and the mixer plays the tracks separately. Unmuting would
                double up track 1 against the mix. -->
@@ -527,6 +546,7 @@
           <!-- Timeline editor: the selected overlay's region (overlay.js);
                the look's crop boxes step aside while it shows. -->
           <div id="ovSrcLayer"></div>
+          </div>
         </div>
       </div>
 
@@ -837,27 +857,14 @@
         <span class="dim">/</span>
         <span class="time dim" id="sqDur">0:00</span>
         <span class="sep"></span>
-        <span class="sq-tools" role="group" aria-label="Tool">
-          <button type="button" class="sq-tool" data-tool="select" title="Selection tool (V)" aria-label="Selection tool">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l12 9-5.5 1.2L15 19l-2.6 1.2-2.6-5.9L6 18z"/></svg></button>
-          <button type="button" class="sq-tool" data-tool="razor" title="Razor tool (C): click a clip to cut it there" aria-label="Razor tool">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M8.2 15L18 3M15.8 15L6 3"/></svg></button>
-        </span>
-        <button id="sqSplit" class="btn ghost small" title="Cut the video at the playhead (Ctrl+K)">Cut at playhead</button>
-        <button id="sqAddText" class="btn ghost small" title="Add text (T). It runs the whole video, or fills the free stretch of the text track around the playhead">Add text</button>
-        <span class="ov-add">
-          <button id="sqAddOverlay" class="btn ghost small" aria-haspopup="menu"
-            title="Show part of the clip (a timer, chat) somewhere else on the frame, at the playhead">Add overlay &#9662;</button>
-          <div id="ovMenu" class="ov-menu" role="menu" hidden></div>
-        </span>
+        <!-- Cut at playhead, Delete, Undo and Redo were buttons here; they
+             are keys only now (Ctrl+K, Delete, Ctrl+Z, Ctrl+Shift+Z). The
+             tools moved to the column left of the tracks. -->
         <span class="ov-add">
           <button id="sqAddClip" class="btn ghost small" aria-haspopup="menu"
             title="Put another clip from the stack into this one: at the end, or at the playhead">Add clip &#9662;</button>
           <div id="jnMenu" class="ov-menu jn-menu" role="menu" hidden></div>
         </span>
-        <button id="sqDelete" class="btn ghost small" title="Delete what's selected, leaving a gap (Delete; Shift+Delete closes it up)">Delete</button>
-        <button id="sqUndo" class="btn ghost small" title="Undo (Ctrl+Z)">&#8630; Undo</button>
-        <button id="sqRedo" class="btn ghost small" title="Redo (Ctrl+Shift+Z)">&#8631; Redo</button>
         <span class="sep"></span>
         <!-- Premiere's magnet: snapping for drags and the razor. -->
         <label class="sq-magnet" title="Snap (S): drags and the razor snap to cuts, the playhead and the ends of clips"><input type="checkbox" id="sqSnap" checked aria-label="Snap">
@@ -868,6 +875,32 @@
         <span class="dim sq-saved" id="sqSaved"></span>
       </div>
       <div class="sq-inspector" id="sqInspector"></div>
+      <!-- Premiere's Tools panel, left of the tracks: the tools (one is out
+           at a time) and then Add text / Add overlay, which act at once. -->
+      <div class="sq-work">
+      <div class="sq-toolbar" role="toolbar" aria-orientation="vertical" aria-label="Tools">
+        <button type="button" class="sq-tool" data-tool="select" title="Selection tool (V)" aria-label="Selection tool">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l12 9-5.5 1.2L15 19l-2.6 1.2-2.6-5.9L6 18z"/></svg></button>
+        <button type="button" class="sq-tool" data-tool="trackFwd" aria-label="Track Select Forward tool"
+          title="Track Select Forward (A): click to select every clip from there to the end, on every track, then drag to move them all. Shift+click for one track.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14M9 7l5 5-5 5M14 7l5 5-5 5"/></svg></button>
+        <button type="button" class="sq-tool" data-tool="trackBack" aria-label="Track Select Backward tool"
+          title="Track Select Backward (Shift+A): click to select every clip from there back to the start, on every track, then drag to move them all. Shift+click for one track.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v14M15 7l-5 5 5 5M10 7l-5 5 5 5"/></svg></button>
+        <button type="button" class="sq-tool" data-tool="razor" title="Razor tool (C): click a clip to cut it there. Shift+click cuts every track." aria-label="Razor tool">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M8.2 15L18 3M15.8 15L6 3"/></svg></button>
+        <span class="sq-tool-sep" aria-hidden="true"></span>
+        <button type="button" id="sqAddText" class="sq-tool" aria-label="Add text"
+          title="Add text (T). It runs the whole video, or fills the free stretch of the text track around the playhead">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></svg></button>
+        <span class="ov-add">
+          <button type="button" id="sqAddOverlay" class="sq-tool" aria-haspopup="menu" aria-label="Add overlay"
+            title="Add overlay: show part of the clip (a timer, chat) somewhere else on the frame, at the playhead">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5" rx="1"/></svg></button>
+          <div id="ovMenu" class="ov-menu" role="menu" hidden></div>
+        </span>
+      </div>
+      <div class="sq-work-main">
       <div class="sq-body">
         <div class="sq-heads-col">
           <div class="sq-ruler-spacer"></div>
@@ -894,11 +927,13 @@
           </div>
         </div>
       </div>
+      </div>
+      </div>
       <div class="tl-foot">
-        <div class="kbd-hints dim">Space play &middot; V select &middot; C razor &middot; Ctrl+K cut at playhead &middot; Ctrl+R speed &middot; T add text &middot;
+        <div class="kbd-hints dim">Space play &middot; V select &middot; A / Shift+A track select forward / back &middot; C razor &middot; Ctrl+K cut at playhead &middot; Ctrl+R speed &middot; T add text &middot;
           right-click a part for Speed/Duration &middot; Shift+razor cuts every track &middot; Delete removes (leaves a gap) &middot; Shift+Delete ripple delete &middot; drag a part to move it &middot; click a gap, Delete closes it &middot; Ctrl+drag an end ripples &middot;
           &larr;/&rarr; frame (shift: 5) &middot; &uarr;/&darr; previous / next edit &middot;
-          S snap &middot; scroll moves, alt+scroll zooms</div>
+          S snap &middot; Ctrl+Z / Ctrl+Shift+Z undo / redo &middot; scroll moves, alt+scroll zooms (on Source and Program too)</div>
         <div class="tl-right">
           <div class="zoom-ctl">
             <button id="sqZoomOut" class="btn ghost small" title="Zoom out ( - )">&minus;</button>
@@ -1413,24 +1448,25 @@
     </div>
   </div>
 </div>
-<script src="../config.js?v=202612162207"></script>
-<script src="../acc-host.js?v=202612162207"></script>
-<script src="app.js?v=202612162207"></script>
-<script src="home.js?v=202612162207"></script>
-<script src="recordings.js?v=202612162207"></script>
-<script src="editor.js?v=202612162207"></script>
-<script src="sequence.js?v=202612162207"></script>
-<script src="text.js?v=202612162207"></script>
-<script src="overlay.js?v=202612162207"></script>
-<script src="join.js?v=202612162207"></script>
-<script src="clips.js?v=202612162207"></script>
-<script src="marks.js?v=202612162207"></script>
-<script src="richdoc.js?v=202612162207"></script>
-<script src="script.js?v=202612162207"></script>
-<script src="transcript.js?v=202612162207"></script>
-<script src="download.js?v=202612162207"></script>
-<script src="finals.js?v=202612162207"></script>
-<script src="uploads.js?v=202612162207"></script>
-<script src="../acc-desk.js?v=202612162207"></script>
+<script src="../config.js?v=202612171937"></script>
+<script src="../acc-host.js?v=202612171937"></script>
+<script src="app.js?v=202612171937"></script>
+<script src="home.js?v=202612171937"></script>
+<script src="recordings.js?v=202612171937"></script>
+<script src="editor.js?v=202612171937"></script>
+<script src="sequence.js?v=202612171937"></script>
+<script src="text.js?v=202612171937"></script>
+<script src="overlay.js?v=202612171937"></script>
+<script src="join.js?v=202612171937"></script>
+<script src="clips.js?v=202612171937"></script>
+<script src="marks.js?v=202612171937"></script>
+<script src="richdoc.js?v=202612171937"></script>
+<script src="script.js?v=202612171937"></script>
+<script src="transcript.js?v=202612171937"></script>
+<script src="download.js?v=202612171937"></script>
+<script src="finals.js?v=202612171937"></script>
+<script src="uploads.js?v=202612171937"></script>
+<script src="queue.js?v=202612171937"></script>
+<script src="../acc-desk.js?v=202612171937"></script>
 </body>
 </html>

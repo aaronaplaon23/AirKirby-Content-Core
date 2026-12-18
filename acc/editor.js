@@ -216,6 +216,7 @@ async function initEditor() {
   // stage came out wider than the video, and the crop boxes, which are placed
   // as fractions of the stage, sat off the picture they crop.
   $("sourceStage").style.setProperty("--src-ar", si.width / si.height);
+  monZoomReset();               // a new clip opens at fit
   $("timeTotal").textContent = fmtTime(S.meta.dur);
 
   // Stage 1 plays the stream-copied region; stage 2 streams the clip itself.
@@ -457,7 +458,7 @@ function bindBoxDrag(el, role) {
   el.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
     const grip = ev.target.dataset.grip;
-    const stage = $("sourceStage").getBoundingClientRect();
+    const stage = $("srcZoom").getBoundingClientRect();     // as zoomed (Alt+scroll)
     const start = { ...E.crops[role] };
     const x0 = ev.clientX, y0 = ev.clientY;
     const r = roleRatio(role);          // pixel ratio == display ratio (uniform scale)
@@ -630,6 +631,7 @@ function syncOutFrame() {
   const cv = $("preview");
   if (E.layout === "landscape") { cv.width = 960; cv.height = 540; }
   else { cv.width = 540; cv.height = Math.round(540 / outRatio()); }
+  monZoom("out", 1);             // the frame changed shape: back to fit
   refitWatermarkIfUntouched();   // frame aspect changed
   renderOutOverlays();
   renderGuides();                // guide insets are per output aspect
@@ -809,6 +811,80 @@ function drawSourceFrame(v) {
   if (cv.width !== v.videoWidth / 2) { cv.width = v.videoWidth / 2; cv.height = v.videoHeight / 2; }
   cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height);
 }
+
+/* ================= zooming the monitors =================
+   Alt+scroll over the Source or Program monitor zooms it in and out around
+   the pointer, like the timeline's Alt+scroll (Aaron's ask, 2026-12-17).
+   Zoomed in, a middle-button drag pans, and the percent that shows in the
+   panel's title puts it back to fit. What scales is the stage with its boxes
+   on it (crops, texts, overlays), so every box drag, which measures against
+   the box's on-screen rect, stays right at any zoom. The parent clips it:
+   #sourceStage for #srcZoom, #previewWrap for #previewStage. */
+const MON_MAX = 8;
+const MON = {};
+
+function monSetup(key, view, stage, title) {
+  const m = MON[key] = { z: 1, x: 0, y: 0, stage, badge: document.createElement("button") };
+  m.badge.type = "button";
+  m.badge.className = "mon-zoom";
+  m.badge.title = "Zoomed in (Alt+scroll; middle-drag moves it). Click to fit.";
+  m.badge.hidden = true;
+  m.badge.addEventListener("click", (e) => { e.stopPropagation(); e.currentTarget.blur(); monZoom(key, 1); });
+  title.appendChild(m.badge);
+  view.addEventListener("wheel", (ev) => {
+    if (!ev.altKey) return;
+    ev.preventDefault();
+    const delta = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY;
+    if (!delta) return;
+    const r = stage.getBoundingClientRect();            // as zoomed now
+    const nz = clamp(m.z * Math.exp(-delta * 0.0015), 1, MON_MAX);
+    // The stage point under the pointer stays under it.
+    const lx = (ev.clientX - r.left) / m.z, ly = (ev.clientY - r.top) / m.z;
+    monZoom(key, nz, m.x + lx * (m.z - nz), m.y + ly * (m.z - nz));
+  }, { passive: false });
+  // Middle-drag pans. Capture phase, so a box under the pointer never sees it.
+  view.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 1 || m.z <= 1) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const x0 = ev.clientX, y0 = ev.clientY, sx = m.x, sy = m.y;
+    view.setPointerCapture(ev.pointerId);
+    view.classList.add("mon-panning");
+    const move = (mv) => monZoom(key, m.z, sx + mv.clientX - x0, sy + mv.clientY - y0);
+    const up = () => {
+      view.classList.remove("mon-panning");
+      view.removeEventListener("pointermove", move);
+      view.removeEventListener("pointerup", up);
+      view.removeEventListener("lostpointercapture", up);
+    };
+    view.addEventListener("pointermove", move);
+    view.addEventListener("pointerup", up);
+    view.addEventListener("lostpointercapture", up);
+  }, true);
+  // Windows starts autoscroll on a middle press; a zoomed monitor pans instead.
+  view.addEventListener("mousedown", (ev) => { if (ev.button === 1 && m.z > 1) ev.preventDefault(); });
+}
+
+// Zoom `key`'s monitor to z (1 = fit), its top-left moved by x, y (px). The
+// frame always covers the stage's own box, so no black creeps in at an edge.
+function monZoom(key, z, x = 0, y = 0) {
+  const m = MON[key];
+  if (!m) return;
+  if (z <= 1.001) { z = 1; x = 0; y = 0; }
+  const w = m.stage.offsetWidth, h = m.stage.offsetHeight;
+  m.z = z;
+  m.x = clamp(x, w * (1 - z), 0);
+  m.y = clamp(y, h * (1 - z), 0);
+  m.stage.style.transformOrigin = "0 0";
+  m.stage.style.transform = z === 1 ? "" : `translate(${m.x}px, ${m.y}px) scale(${z})`;
+  m.badge.hidden = z === 1;
+  m.badge.textContent = `${Math.round(z * 100)}%`;
+}
+
+function monZoomReset() { for (const key of Object.keys(MON)) monZoom(key, 1); }
+
+monSetup("src", $("sourceStage"), $("srcZoom"), document.querySelector(".source-panel > .panel-title"));
+monSetup("out", $("previewWrap"), $("previewStage"), document.querySelector("#outputPanel > .panel-title"));
 
 /* ================= output overlays (watermark + facecam placement) =========
    These sit on the COMPOSED frame, so they are normalized to the output and

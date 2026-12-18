@@ -431,6 +431,7 @@ function ovRenderMenu() {
 function ovHideMenu() {
   const m = $("ovMenu");
   if (m) m.hidden = true;
+  $("sqAddOverlay")?.setAttribute("aria-expanded", "false");
   OV_NAMING = false;
 }
 
@@ -441,6 +442,7 @@ $("sqAddOverlay").addEventListener("click", (e) => {
   if (!m.hidden) return ovHideMenu();
   ovRenderMenu();
   m.hidden = false;
+  e.currentTarget.setAttribute("aria-expanded", "true");
 });
 document.addEventListener("pointerdown", (e) => {
   const m = $("ovMenu");
@@ -662,7 +664,7 @@ function ovBindSrc(el) {
     const o = SQ.sel?.kind === "overlay" ? ovFind(SQ.sel.id) : null;
     if (!o || o.img) return;
     const grip = ev.target.dataset.grip;
-    const stage = $("sourceStage").getBoundingClientRect();
+    const stage = $("srcZoom").getBoundingClientRect();     // as zoomed (Alt+scroll)
     const s0 = { ...o.src };
     const x0 = ev.clientX, y0 = ev.clientY;
     const before = sqSnapshot();
@@ -709,7 +711,7 @@ function ovDrawTrack(ctx, W) {
     if (!L) continue;
     const x0 = sqX(o.start), x1 = sqX(o.start + o.dur);
     if (x1 < -2 || x0 > W + 2) continue;
-    sqBox(ctx, x0, x1, L, o.img ? OV_IMG_COLOR : OV_COLOR, SQ.sel?.kind === "overlay" && SQ.sel.id === o.id, ovLabel(o));
+    sqBox(ctx, x0, x1, L, o.img ? OV_IMG_COLOR : OV_COLOR, sqIsSel("overlay", o.id), ovLabel(o));
   }
 }
 

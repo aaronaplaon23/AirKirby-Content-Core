@@ -2,7 +2,7 @@
    the few controls that only work on Aaron's PC hidden. */
 
 /* Only on Aaron's PC: settings, the export queue, opening folders, joining clips. */
-.desk #settingsBtn, .desk #sqAddClip,
+.desk #settingsBtn, .desk .queue-wrap, .desk #sqAddClip,
 .desk #liveQueueAdd, .desk #liveQueueRun, .desk #liveQueue,
 .desk #liveFolderBtn { display: none !important; }
 

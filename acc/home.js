@@ -313,6 +313,7 @@ const HM_STEPS = {
   transcript: "Writing the transcripts", phone_tr: "Putting the transcript on the desk page", compress: "Compressing",
   audio: "Saving audio to Dropbox", upload: "Uploading to YouTube", keep: "Saving the Keep copy",
   drop_raw: "Deleting the raw file", repoint: "Moving its markers to the compressed copy",
+  deaths: "Marking Minecraft deaths",
 };
 
 // Archive (the video goes, the audio stays), or Cancel archive while it waits.

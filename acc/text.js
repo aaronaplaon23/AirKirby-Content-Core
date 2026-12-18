@@ -304,7 +304,7 @@ function txDrawTrack(ctx, W) {
   for (const t of SQ.texts) {
     const x0 = sqX(t.start), x1 = sqX(t.start + t.dur);
     if (x1 < -2 || x0 > W + 2) continue;
-    sqBox(ctx, x0, x1, L, TX_COLOR, SQ.sel?.kind === "text" && SQ.sel.id === t.id, txLabel(t));
+    sqBox(ctx, x0, x1, L, TX_COLOR, sqIsSel("text", t.id), txLabel(t));
   }
 }
 
